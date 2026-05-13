@@ -4,6 +4,7 @@ import mapObjectTypes from '../mapObjectTypes.json'
 import { useProject } from '../ProjectContext'
 import MobTypePickerModal from './MobTypePickerModal'
 import ItemPickerModal from './ItemPickerModal'
+import AppearancePickerModal from './AppearancePickerModal'
 import NPCPickerModal from './NPCPickerModal'
 
 export interface MapObject {
@@ -47,6 +48,7 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
 
     const [isMobPickerOpen, setIsMobPickerOpen] = useState(false);
     const [isItemPickerOpen, setIsItemPickerOpen] = useState(false);
+    const [isAppearancePickerOpen, setIsAppearancePickerOpen] = useState(false);
     const [isNPCPickerOpen, setIsNPCPickerOpen] = useState(false);
     const [activePropName, setActivePropName] = useState<string | null>(null);
 
@@ -198,6 +200,19 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
         setIsNPCPickerOpen(false);
     };
 
+    const handleAppearanceSelect = (appearanceId: string) => {
+        if (activePropName) {
+            const gid = getAppearanceGid(appearanceId);
+            setEditedObject(prev => ({
+                ...prev,
+                gid: gid !== null ? gid : prev.gid,
+                properties: { ...(prev.properties || {}), [activePropName]: appearanceId }
+            }));
+        }
+        setIsAppearancePickerOpen(false);
+        setActivePropName(null);
+    };
+
     return (
         <div className="modal-overlay">
             <div className="modal-content" style={{ width: '600px' }}>
@@ -239,7 +254,7 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
                                 const propType = editedObject.propertytypes?.[name] || 'string';
                                 const typeDef = mapObjectTypes.types.find(t => t.type === editedObject.type);
                                 const isCoreProperty = typeDef && Object.keys(typeDef.properties).includes(name);
-                                const isReadOnly = ['mobId', 'npcId', 'itemId', 'doorTypeId', 'defid'].includes(name);
+                                const isReadOnly = ['mobId', 'npcId', 'itemId', 'doorTypeId', 'defid', 'appearanceId'].includes(name);
 
                                 return (
                                     <tr key={name} style={{ borderBottom: '1px solid #333' }}>
@@ -280,6 +295,11 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
                                                 )}
                                                 {(name === 'itemId' || name === 'doorTypeId' || name === 'defid') && (
                                                     <button onClick={() => { setActivePropName(name); setIsItemPickerOpen(true); }} title="Browse Items">
+                                                        <Search size={14} />
+                                                    </button>
+                                                )}
+                                                {name === 'appearanceId' && (
+                                                    <button onClick={() => { setActivePropName(name); setIsAppearancePickerOpen(true); }} title="Browse Appearances">
                                                         <Search size={14} />
                                                     </button>
                                                 )}
@@ -336,6 +356,13 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
                         (activePropName === 'defid' && (editedObject.type === 'Lever' || editedObject.type === 'Sign')) ? 'objectOnly' :
                         'itemOnly'
                     }
+                />
+            )}
+
+            {isAppearancePickerOpen && (
+                <AppearancePickerModal
+                    onSelect={handleAppearanceSelect}
+                    onCancel={() => { setIsAppearancePickerOpen(false); setActivePropName(null); }}
                 />
             )}
 
