@@ -274,6 +274,15 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
                                                         value={value} 
                                                         onChange={(e) => updateProperty(name, parseInt(e.target.value) || 0)} 
                                                     />
+                                                ) : name === 'direction' ? (
+                                                    <select 
+                                                        style={{ width: '100%', padding: '4px', backgroundColor: '#3c3c3c', border: '1px solid #454545', color: 'white', borderRadius: '4px' }}
+                                                        value={value || 'up'} 
+                                                        onChange={(e) => updateProperty(name, e.target.value)}
+                                                    >
+                                                        <option value="up">up</option>
+                                                        <option value="down">down</option>
+                                                    </select>
                                                 ) : (
                                                     <input 
                                                         style={{ width: '100%', padding: '4px', backgroundColor: isReadOnly ? '#2d2d2d' : undefined }}
