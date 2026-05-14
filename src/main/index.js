@@ -3,8 +3,8 @@ const path = require('path')
 const fs = require('fs')
 const { pathToFileURL } = require('url')
 const { spawn } = require('child_process')
-const { getFreePort, startStaticServer, stopStaticServer } = require('./staticServer')
-const { createMenu } = require('./menu')
+import { getFreePort, startStaticServer, stopStaticServer } from './staticServer'
+import { createMenu } from './menu'
 
 // Register protocol before app is ready
 protocol.registerSchemesAsPrivileged([

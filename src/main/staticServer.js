@@ -104,3 +104,9 @@ module.exports = {
   startStaticServer,
   stopStaticServer
 }
+
+export {
+  getFreePort,
+  startStaticServer,
+  stopStaticServer
+}

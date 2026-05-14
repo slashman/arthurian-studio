@@ -95,3 +95,4 @@ function createMenu(win) {
 }
 
 module.exports = { createMenu }
+export { createMenu }
