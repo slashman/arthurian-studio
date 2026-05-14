@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('electron', {
   loadFile: (filePath) => ipcRenderer.invoke('load-file', filePath),
   listFiles: (dirPath) => ipcRenderer.invoke('list-files', dirPath),
   runProject: (projectDir, runtimeCode) => ipcRenderer.invoke('run-project', projectDir, runtimeCode),
+  buildProject: (projectDir, runtimeCode, projectName) => ipcRenderer.invoke('build-project', projectDir, runtimeCode, projectName),
   getTemplates: () => ipcRenderer.invoke('get-templates'),
   getRuntimes: () => ipcRenderer.invoke('get-runtimes'),
   createProject: (name, templateDir, runtimeCode) => ipcRenderer.invoke('create-project', { name, templateDir, runtimeCode }),
@@ -13,5 +14,10 @@ contextBridge.exposeInMainWorld('electron', {
     const listener = (event, action) => callback(action)
     ipcRenderer.on('menu-action', listener)
     return () => ipcRenderer.removeListener('menu-action', listener)
+  },
+  onBuildStatus: (callback) => {
+    const listener = (event, status) => callback(status)
+    ipcRenderer.on('build-status', listener)
+    return () => ipcRenderer.removeListener('build-status', listener)
   }
 })

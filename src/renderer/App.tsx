@@ -32,6 +32,7 @@ function App() {
   const [selectedTilesetIndex, setSelectedTilesetIndex] = useState<number | null>(null)
   const [selectedMap, setSelectedMap] = useState<string | null>(null)
   const [showNewProjectLoader, setShowNewProjectLoader] = useState(false)
+  const [buildStatus, setBuildStatus] = useState<string | null>(null)
 
   
   const [editingItem, setEditingItem] = useState<any | null>(null)
@@ -39,7 +40,7 @@ function App() {
   const [editingSubtype, setEditingSubtype] = useState<'mobs' | 'items' | null>(null)
 
   React.useEffect(() => {
-    const cleanup = window.electron.onMenuAction((action) => {
+    const cleanupMenu = window.electron.onMenuAction((action) => {
       if (action === 'new-project') {
         handleNewProject()
       } else if (action === 'load-project') {
@@ -48,11 +49,21 @@ function App() {
         if (projectData) handleSelectTab('project-info')
       } else if (action === 'run-project') {
         if (projectData) handleRunProject()
+      } else if (action === 'build-project') {
+        if (projectData) handleBuildProject()
       } else if (action === 'quickstart') {
         handleSelectTab('quickstart')
       }
     })
-    return cleanup
+
+    const cleanupStatus = window.electron.onBuildStatus((status) => {
+      setBuildStatus(status)
+    })
+
+    return () => {
+      cleanupMenu()
+      cleanupStatus()
+    }
   }, [projectData])
 
   const handleOpenProject = async (filePath?: string) => {
@@ -79,6 +90,26 @@ function App() {
     } catch (e) {
         console.error('Run project error:', e);
         alert(`Failed to run project: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  const handleBuildProject = async () => {
+    if (!projectData) return;
+    const { filePath } = projectData;
+    const lastSlash = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+    const projectDir = filePath.substring(0, lastSlash);
+    const projectName = projectData.project.projectName || filePath.split(/[/\\]/).pop()?.replace('.arthurian', '') || 'Untitled';
+
+    try {
+        const resultPath = await window.electron.buildProject(projectDir, projectData.project.runtimeCode, projectName);
+        if (resultPath) {
+            alert(`Project built successfully at:\n${resultPath}`);
+        }
+    } catch (e) {
+        console.error('Build project error:', e);
+        alert(`Failed to build project: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+        setBuildStatus(null);
     }
   }
 
@@ -299,6 +330,8 @@ function App() {
         selectedTilesetIndex={selectedTilesetIndex}
         onSelectTab={handleSelectTab} 
         onSelectTileset={handleSelectTileset}
+        onRun={handleRunProject}
+        onBuild={handleBuildProject}
         projectInfo={{
           name: projectData.project.projectName || projectData.filePath.split(/[/\\]/).pop() || 'Untitled',
           path: projectDir
@@ -468,6 +501,16 @@ function App() {
           onConfirm={saveEdit}
           onUpdateItem={setEditingItem}
         />
+      )}
+
+      {buildStatus && (
+        <div className="modal-overlay" style={{ zIndex: 3000 }}>
+          <div className="modal-content" style={{ width: '400px', textAlign: 'center', padding: '30px' }}>
+            <div className="spinner" style={{ marginBottom: '20px' }}></div>
+            <h3 style={{ marginBottom: '10px' }}>Building Standalone...</h3>
+            <p style={{ color: '#888', fontSize: '0.9rem' }}>{buildStatus}</p>
+          </div>
+        </div>
       )}
     </div>
   )

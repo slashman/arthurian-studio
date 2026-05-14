@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, protocol, net: electronNet } = requ
 const path = require('path')
 const fs = require('fs')
 const { pathToFileURL } = require('url')
+const { spawn } = require('child_process')
 const { getFreePort, startStaticServer, stopStaticServer } = require('./staticServer')
 const { createMenu } = require('./menu')
 
@@ -226,56 +227,60 @@ ipcMain.handle('load-file', async (event, filePath) => {
     }
 })
 
+async function assembleProject(projectDir, runtimeCode, targetDir) {
+    const runtimesJsonPath = path.join(app.getAppPath(), 'runtimes', 'runtimes.json')
+    const runtimesData = JSON.parse(fs.readFileSync(runtimesJsonPath, 'utf8'))
+    const runtime = runtimesData.runtimes.find(r => r.code === runtimeCode)
+    const runtimeDir = runtime ? runtime.directory : 'oax6-nightly'
+
+    const runtimeSrc = path.join(app.getAppPath(), 'runtimes', runtimeDir)
+    
+    // Ensure targetDir is fresh
+    if (fs.existsSync(targetDir)) {
+        fs.rmSync(targetDir, { recursive: true, force: true })
+    }
+    fs.mkdirSync(targetDir, { recursive: true })
+
+    // 1. Copy runtime to targetDir
+    if (fs.existsSync(runtimeSrc)) {
+        fs.cpSync(runtimeSrc, targetDir, { recursive: true })
+    } else {
+        console.warn(`[Assemble] Runtime not found at ${runtimeSrc}, falling back to default oax6-nightly`)
+        const defaultRuntimeSrc = path.join(app.getAppPath(), 'runtimes', 'oax6-nightly')
+        if (fs.existsSync(defaultRuntimeSrc)) {
+            fs.cpSync(defaultRuntimeSrc, targetDir, { recursive: true })
+        }
+    }
+
+    // 2. Copy data/* into targetDir/scenario
+    const dataSrc = path.join(projectDir, 'data')
+    const dataDest = path.join(targetDir, 'scenario')
+    if (fs.existsSync(dataSrc)) {
+        fs.mkdirSync(dataDest, { recursive: true })
+        fs.cpSync(dataSrc, dataDest, { recursive: true })
+    }
+
+    // 3. Copy maps/* into targetDir/scenario/maps
+    const mapsSrc = path.join(projectDir, 'maps')
+    const mapsDest = path.join(targetDir, 'scenario', 'maps')
+    if (fs.existsSync(mapsSrc)) {
+        fs.mkdirSync(mapsDest, { recursive: true })
+        fs.cpSync(mapsSrc, mapsDest, { recursive: true })
+    }
+
+    // 4. Copy res/* into targetDir/assets
+    const resSrc = path.join(projectDir, 'res')
+    const resDest = path.join(targetDir, 'assets')
+    if (fs.existsSync(resSrc)) {
+        fs.mkdirSync(resDest, { recursive: true })
+        fs.cpSync(resSrc, resDest, { recursive: true })
+    }
+}
+
 ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
     try {
-        const runtimesJsonPath = path.join(app.getAppPath(), 'runtimes', 'runtimes.json')
-        const runtimesData = JSON.parse(fs.readFileSync(runtimesJsonPath, 'utf8'))
-        const runtime = runtimesData.runtimes.find(r => r.code === runtimeCode)
-        const runtimeDir = runtime ? runtime.directory : 'oax6-nightly'
-
         const tmpDir = path.join(app.getAppPath(), 'tmp')
-        const runtimeSrc = path.join(app.getAppPath(), 'runtimes', runtimeDir)
-        
-        // Ensure tmp is fresh
-        if (fs.existsSync(tmpDir)) {
-            fs.rmSync(tmpDir, { recursive: true, force: true })
-        }
-        fs.mkdirSync(tmpDir, { recursive: true })
-
-        // 1. Copy runtime to tmp
-        if (fs.existsSync(runtimeSrc)) {
-            fs.cpSync(runtimeSrc, tmpDir, { recursive: true })
-        } else {
-            console.warn(`[IPC] Runtime not found at ${runtimeSrc}, falling back to default oax6-nightly`)
-            const defaultRuntimeSrc = path.join(app.getAppPath(), 'runtimes', 'oax6-nightly')
-            if (fs.existsSync(defaultRuntimeSrc)) {
-                fs.cpSync(defaultRuntimeSrc, tmpDir, { recursive: true })
-            }
-        }
-
-        // 2. Copy data/* into tmp/scenario
-        const dataSrc = path.join(projectDir, 'data')
-        const dataDest = path.join(tmpDir, 'scenario')
-        if (fs.existsSync(dataSrc)) {
-            fs.mkdirSync(dataDest, { recursive: true })
-            fs.cpSync(dataSrc, dataDest, { recursive: true })
-        }
-
-        // 3. Copy maps/* into tmp/scenario/maps
-        const mapsSrc = path.join(projectDir, 'maps')
-        const mapsDest = path.join(tmpDir, 'scenario', 'maps')
-        if (fs.existsSync(mapsSrc)) {
-            fs.mkdirSync(mapsDest, { recursive: true })
-            fs.cpSync(mapsSrc, mapsDest, { recursive: true })
-        }
-
-        // 4. Copy res/* into tmp/assets
-        const resSrc = path.join(projectDir, 'res')
-        const resDest = path.join(tmpDir, 'assets')
-        if (fs.existsSync(resSrc)) {
-            fs.mkdirSync(resDest, { recursive: true })
-            fs.cpSync(resSrc, resDest, { recursive: true })
-        }
+        await assembleProject(projectDir, runtimeCode, tmpDir)
 
         // Start server on a free port
         const port = await getFreePort()
@@ -304,6 +309,156 @@ ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
         return true
     } catch (e) {
         console.error('[IPC] run-project error:', e)
+        throw e
+    }
+})
+
+ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectName) => {
+    const sendStatus = (status) => {
+        if (!event.sender.isDestroyed()) {
+            event.sender.send('build-status', status)
+        }
+    }
+
+    console.log(`[Build] START: ${projectName}`)
+    sendStatus('Starting build...')
+    const buildId = Date.now()
+    const buildStagingDir = path.join(app.getPath('userData'), `build-staging-${buildId}`)
+    
+    try {
+        const { canceled, filePaths } = await dialog.showOpenDialog({
+            properties: ['openDirectory', 'createDirectory'],
+            title: 'Select Build Output Directory'
+        })
+
+        if (canceled || filePaths.length === 0) {
+            console.log('[Build] CANCELED by user')
+            return null
+        }
+        const outputDir = filePaths[0]
+
+        sendStatus('Assembling project files...')
+        await assembleProject(projectDir, runtimeCode, buildStagingDir)
+        
+        // Inject package.json
+        const pkgJson = {
+            name: projectName.toLowerCase().replace(/\s+/g, '-'),
+            version: '1.0.0',
+            main: 'main.js'
+        }
+        fs.writeFileSync(path.join(buildStagingDir, 'package.json'), JSON.stringify(pkgJson, null, 2))
+
+        // Inject main.js
+        const mainJs = `
+const { app, BrowserWindow } = require('electron')
+const path = require('path')
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1024,
+    height: 768,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true
+    }
+  })
+  win.setMenu(null)
+  win.loadFile(path.join(__dirname, 'index.html'))
+}
+
+app.whenReady().then(createWindow)
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+`
+        fs.writeFileSync(path.join(buildStagingDir, 'main.js'), mainJs)
+
+        sendStatus('Packaging application (this takes a few minutes)...')
+        console.log('[Build] RUNNING @electron/packager via independent node process...')
+
+        return new Promise((resolve, reject) => {
+            // Robust binary resolution
+            const pathsToTry = [
+                path.join(app.getAppPath(), 'node_modules', '.bin', 'electron-packager'),
+                path.join(app.getAppPath(), 'node_modules', '@electron', 'packager', 'bin', 'electron-packager.mjs'),
+                path.join(app.getAppPath(), '..', 'node_modules', '.bin', 'electron-packager'), // Handle different build layouts
+            ]
+            
+            let packagerBin = pathsToTry.find(p => fs.existsSync(p))
+            
+            if (!packagerBin) {
+                return reject(new Error('Could not find electron-packager binary. Please ensure dependencies are installed.'))
+            }
+
+            console.log(`[Build] Found packager at: ${packagerBin}`)
+
+            // Build the command line arguments
+            const args = [
+                `"${packagerBin}"`,
+                `"${buildStagingDir}"`,
+                `"${projectName}"`,
+                `--platform=${process.platform}`,
+                `--arch=${process.arch}`,
+                `--out="${outputDir}"`,
+                '--overwrite',
+                '--asar',
+                '--no-prune',
+                `--electron-version=${process.versions.electron}`
+            ]
+
+            console.log(`[Build] Executing: node ${args.join(' ')}`)
+
+            // Use shell: true to handle paths with spaces and use system node
+            const child = spawn('node', args, {
+                shell: true,
+                env: { ...process.env, DEBUG: 'electron-packager' }
+            })
+
+            child.stdout.on('data', (data) => {
+                const str = data.toString()
+                console.log(`[Packager STDOUT] ${str}`)
+                if (str.includes('Packaging app')) sendStatus('Packaging application...')
+            })
+
+            child.stderr.on('data', (data) => {
+                const str = data.toString()
+                console.error(`[Packager STDERR] ${str}`)
+                // Forward key milestones as status updates
+                if (str.includes('Extracting')) sendStatus('Extracting Electron binaries...')
+                if (str.includes('Creating ASAR')) sendStatus('Creating ASAR archive...')
+            })
+
+            child.on('close', (code) => {
+                console.log(`[Build] Packager process exited with code ${code}`)
+                
+                // Cleanup staging
+                if (fs.existsSync(buildStagingDir)) {
+                    try {
+                        fs.rmSync(buildStagingDir, { recursive: true, force: true })
+                        console.log('[Build] CLEANUP: Staging directory removed')
+                    } catch (e) {}
+                }
+
+                if (code === 0) {
+                    const expectedPath = path.join(outputDir, `${projectName}-${process.platform}-${process.arch}`)
+                    sendStatus('Build complete!')
+                    resolve(expectedPath)
+                } else {
+                    reject(new Error(`Build failed with exit code ${code}. Check the terminal for details.`))
+                }
+            })
+
+            child.on('error', (err) => {
+                console.error('[Build] Failed to start packager process:', err)
+                reject(err)
+            })
+        })
+    } catch (e) {
+        console.error('[Build] FATAL ERROR:', e)
+        if (fs.existsSync(buildStagingDir)) {
+            try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch(err) {}
+        }
         throw e
     }
 })

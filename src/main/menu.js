@@ -41,6 +41,13 @@ function createMenu(win) {
           click: () => {
             win.webContents.send('menu-action', 'run-project')
           }
+        },
+        {
+          label: 'Build Project',
+          accelerator: 'CmdOrCtrl+B',
+          click: () => {
+            win.webContents.send('menu-action', 'build-project')
+          }
         }
       ]
     },

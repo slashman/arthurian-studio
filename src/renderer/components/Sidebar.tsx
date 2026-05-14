@@ -7,6 +7,8 @@ interface SidebarProps {
   selectedTilesetIndex: number | null;
   onSelectTab: (tab: 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info') => void;
   onSelectTileset: (index: number) => void;
+  onRun?: () => void;
+  onBuild?: () => void;
   projectInfo?: { name: string; path: string };
 }
 
@@ -16,6 +18,8 @@ const Sidebar: React.FC<SidebarProps> = ({
   selectedTilesetIndex, 
   onSelectTab, 
   onSelectTileset,
+  onRun,
+  onBuild,
   projectInfo
 }) => {
   const [tilesetsExpanded, setTilesetsExpanded] = useState(true);
@@ -131,6 +135,55 @@ const Sidebar: React.FC<SidebarProps> = ({
                 ))}
             </div>
           )}
+      </div>
+
+      {/* Project Actions */}
+      <div style={{ padding: '15px', borderTop: '1px solid #333', background: '#252526' }}>
+          <div style={{ fontSize: '0.7rem', color: '#858585', marginBottom: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}>
+              Project Actions
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+              <button 
+                onClick={onRun}
+                style={{ 
+                    flexGrow: 1, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    gap: '5px',
+                    padding: '6px',
+                    fontSize: '0.8rem',
+                    backgroundColor: '#2d2d2d',
+                    border: '1px solid #454545',
+                    color: '#ccc',
+                    borderRadius: '4px'
+                }}
+                className="action-button"
+                title="Run Project (F5)"
+              >
+                  <Play size={14} fill="#4ec9b0" color="#4ec9b0" /> Run
+              </button>
+              <button 
+                onClick={onBuild}
+                style={{ 
+                    flexGrow: 1, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    gap: '5px',
+                    padding: '6px',
+                    fontSize: '0.8rem',
+                    backgroundColor: '#2d2d2d',
+                    border: '1px solid #454545',
+                    color: '#ccc',
+                    borderRadius: '4px'
+                }}
+                className="action-button"
+                title="Build Project (Ctrl+B)"
+              >
+                  <Box size={14} color="#ce9178" /> Build
+              </button>
+          </div>
       </div>
     </div>
   )
