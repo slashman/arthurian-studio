@@ -8,6 +8,20 @@
     "preview": "electron-vite preview",
     "dist": "npm run build && electron-builder"
   },
+  "dependencies": {
+    "@electron/packager": "^20.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron": "^40.8.0",
+    "electron-builder": "^26.8.1",
+    "electron-vite": "^3.1.0",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "vite": "^6.4.1"
+  },
   "build": {
     "appId": "com.slashware.arthurianstudio",
     "productName": "Arthurian Studio",
@@ -39,19 +53,5 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "@electron/packager": "^20.0.0",
-    "lucide-react": "^0.577.0",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
-  },
-  "devDependencies": {
-    "@types/react": "^19.2.14",
-    "@vitejs/plugin-react": "^4.7.0",
-    "electron": "^40.8.0",
-    "electron-builder": "^26.8.1",
-    "electron-vite": "^3.1.0",
-    "vite": "^6.4.1"
-  }
+  "description": ""
 }
