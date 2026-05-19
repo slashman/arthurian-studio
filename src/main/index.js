@@ -92,9 +92,7 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
+  app.quit()
 })
 
 ipcMain.handle('get-templates', async () => {
@@ -364,15 +362,10 @@ function createWindow() {
 app.whenReady().then(createWindow)
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  app.quit()
 })
 `
         fs.writeFileSync(path.join(buildStagingDir, 'main.js'), mainJs)
-
-        console.log(`[Build] Staging directory: ${buildStagingDir}`)
-        console.log(`[Build] Staging contents: ${JSON.stringify(fs.readdirSync(buildStagingDir))}`)
-        const writtenPkgJson = fs.readFileSync(path.join(buildStagingDir, 'package.json'), 'utf8')
-        console.log(`[Build] Staging package.json: ${writtenPkgJson}`)
 
         sendStatus('Packaging application (this takes a few minutes)...')
 
@@ -393,7 +386,6 @@ function log(msg) {
         const line = '[' + new Date().toISOString() + '] ' + msg + '\\n';
         fs.appendFileSync(logFile, line);
     } catch (e) {}
-    console.log(msg);
 }
 
 function writeStatus(status) {
@@ -421,7 +413,7 @@ async function runBuild() {
             asar: true,
             prune: false,
             electronVersion: electronVersion,
-            quiet: false
+            quiet: true
         });
 
         log('Packager finished: ' + JSON.stringify(appPaths));
