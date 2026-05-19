@@ -30,19 +30,23 @@
     },
     "files": [
       "out/**/*",
-      "runtimes/**/*",
-      "templates/**/*",
       "package.json",
-      "!src/**/*",
-      "!node_modules/@electron/packager/node_modules/electron/**/*"
+      "!src/**/*"
+    ],
+    "extraResources": [
+      "runtimes/**/*",
+      "templates/**/*"
+    ],
+    "asarUnpack": [
+      "node_modules/**/*"
     ],
     "mac": {
       "category": "public.app-category.developer-tools",
       "target": [
-        "dmg",
-        "zip"
+        "dir"
       ]
     },
+    "publish": null,
     "win": {
       "target": [
         "nsis",

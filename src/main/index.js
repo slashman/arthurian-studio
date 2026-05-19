@@ -6,6 +6,27 @@ const { spawn } = require('child_process')
 import { getFreePort, startStaticServer, stopStaticServer } from './staticServer'
 import { createMenu } from './menu'
 
+/**
+ * Resolves the path to an asset (runtime, template, or dependency).
+ * Handles the different layouts between development and production.
+ */
+function getAssetPath(relativePath) {
+    if (app.isPackaged) {
+        // 1. Check extraResources (runtimes, templates)
+        const resourcePath = path.join(process.resourcesPath, relativePath)
+        if (fs.existsSync(resourcePath)) return resourcePath
+
+        // 2. Check asarUnpack (node_modules)
+        const unpackedPath = path.join(process.resourcesPath, 'app.asar.unpacked', relativePath)
+        if (fs.existsSync(unpackedPath)) return unpackedPath
+
+        // 3. Fallback to ASAR internal path
+        return path.join(app.getAppPath(), relativePath)
+    }
+    // In development, assets are at the project root
+    return path.join(app.getAppPath(), relativePath)
+}
+
 // Register protocol before app is ready
 protocol.registerSchemesAsPrivileged([
   { scheme: 'media', privileges: { bypassCSP: true, standard: true, secure: true, supportFetchAPI: true } }
@@ -34,19 +55,15 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  // Use protocol.handle (Electron 25+)
   protocol.handle('media', (request) => {
     try {
         const url = new URL(request.url)
         let filePath = decodeURIComponent(url.pathname)
         if (process.platform === 'win32') {
-            // Windows: pathname is /D:/path — strip leading slash
             if (/^\/[a-zA-Z]:/.test(filePath)) {
                 filePath = filePath.slice(1)
             }
         } else {
-            // macOS/Linux: hostname holds the first path segment
-            // e.g. media://Users/slashie/... → hostname="Users", pathname="/slashie/..."
             const hostname = decodeURIComponent(url.hostname)
             if (hostname) {
                 filePath = '/' + hostname + filePath
@@ -54,18 +71,13 @@ app.whenReady().then(() => {
         }
         filePath = path.normalize(filePath)
 
-        console.log('[Media Protocol] URL:', request.url)
-        console.log('[Media Protocol] Path:', filePath)
-
         if (!fs.existsSync(filePath)) {
-            console.error('[Media Protocol] File NOT found:', filePath)
             return new Response('File Not Found', { status: 404 })
         }
 
         const fileUrl = pathToFileURL(filePath).toString()
         return electronNet.fetch(fileUrl)
     } catch (e) {
-        console.error('[Media Protocol] Error:', e)
         return new Response('Internal Error', { status: 500 })
     }
   })
@@ -87,22 +99,20 @@ app.on('window-all-closed', () => {
 
 ipcMain.handle('get-templates', async () => {
     try {
-        const templatesPath = path.join(app.getAppPath(), 'templates', 'templates.json')
+        const templatesPath = getAssetPath('templates/templates.json')
         if (!fs.existsSync(templatesPath)) return { templates: [] }
         return JSON.parse(fs.readFileSync(templatesPath, 'utf8'))
     } catch (e) {
-        console.error('[IPC] get-templates error:', e)
         return { templates: [] }
     }
 })
 
 ipcMain.handle('get-runtimes', async () => {
     try {
-        const runtimesPath = path.join(app.getAppPath(), 'runtimes', 'runtimes.json')
+        const runtimesPath = getAssetPath('runtimes/runtimes.json')
         if (!fs.existsSync(runtimesPath)) return { runtimes: [] }
         return JSON.parse(fs.readFileSync(runtimesPath, 'utf8'))
     } catch (e) {
-        console.error('[IPC] get-runtimes error:', e)
         return { runtimes: [] }
     }
 })
@@ -117,21 +127,19 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
         if (canceled || filePaths.length === 0) return null
 
         const projectDir = filePaths[0]
-        const templatesJsonPath = path.join(app.getAppPath(), 'templates', 'templates.json')
+        const templatesJsonPath = getAssetPath('templates/templates.json')
         const templatesData = JSON.parse(fs.readFileSync(templatesJsonPath, 'utf8'))
         const template = templatesData.templates.find(t => t.directory === templateDir)
         
-        const runtimesJsonPath = path.join(app.getAppPath(), 'runtimes', 'runtimes.json')
-        const runtimesData = JSON.parse(fs.readFileSync(runtimesJsonPath, 'utf8'))
-        const runtime = runtimesData.runtimes.find(r => r.code === runtimeCode)
+        const runtimePath = getAssetPath('runtimes/runtimes.json')
+        const runtimeData = JSON.parse(fs.readFileSync(runtimePath, 'utf8'))
+        const runtime = runtimeData.runtimes.find(r => r.code === runtimeCode)
 
-        const templatePath = path.join(app.getAppPath(), 'templates', templateDir)
-        if (!fs.existsSync(templatePath)) throw new Error(`Template not found: ${templateDir}`)
+        const templateSrc = getAssetPath(`templates/${templateDir}`)
+        if (!fs.existsSync(templateSrc)) throw new Error(`Template not found: ${templateSrc}`)
 
-        // Copy template contents
-        fs.cpSync(templatePath, projectDir, { recursive: true })
+        fs.cpSync(templateSrc, projectDir, { recursive: true })
 
-        // Update and rename project.arthurian
         const oldProjPath = path.join(projectDir, 'project.arthurian')
         const newProjPath = path.join(projectDir, `${name}.arthurian`)
         
@@ -149,10 +157,8 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
             fs.renameSync(oldProjPath, newProjPath)
         }
 
-        // Return path for immediate opening
         return newProjPath
     } catch (e) {
-        console.error('[IPC] create-project error:', e)
         throw e
     }
 })
@@ -222,37 +228,34 @@ ipcMain.handle('load-file', async (event, filePath) => {
         if (!fs.existsSync(filePath)) return null
         return fs.readFileSync(filePath, 'utf8')
     } catch (e) {
-        console.error('[IPC] load-file error:', e)
         return null
     }
 })
 
 async function assembleProject(projectDir, runtimeCode, targetDir) {
-    const runtimesJsonPath = path.join(app.getAppPath(), 'runtimes', 'runtimes.json')
+    const runtimesJsonPath = getAssetPath('runtimes/runtimes.json')
     const runtimesData = JSON.parse(fs.readFileSync(runtimesJsonPath, 'utf8'))
     const runtime = runtimesData.runtimes.find(r => r.code === runtimeCode)
     const runtimeDir = runtime ? runtime.directory : 'oax6-nightly'
 
-    const runtimeSrc = path.join(app.getAppPath(), 'runtimes', runtimeDir)
+    const runtimeSrc = getAssetPath(`runtimes/${runtimeDir}`)
     
-    // Ensure targetDir is fresh
     if (fs.existsSync(targetDir)) {
         fs.rmSync(targetDir, { recursive: true, force: true })
     }
     fs.mkdirSync(targetDir, { recursive: true })
 
-    // 1. Copy runtime to targetDir
     if (fs.existsSync(runtimeSrc)) {
         fs.cpSync(runtimeSrc, targetDir, { recursive: true })
     } else {
-        console.warn(`[Assemble] Runtime not found at ${runtimeSrc}, falling back to default oax6-nightly`)
-        const defaultRuntimeSrc = path.join(app.getAppPath(), 'runtimes', 'oax6-nightly')
-        if (fs.existsSync(defaultRuntimeSrc)) {
-            fs.cpSync(defaultRuntimeSrc, targetDir, { recursive: true })
+        const defaultSrc = getAssetPath('runtimes/oax6-nightly')
+        if (fs.existsSync(defaultSrc)) {
+            fs.cpSync(defaultSrc, targetDir, { recursive: true })
+        } else {
+            throw new Error(`Critical: Runtime source not found: ${runtimeSrc}`)
         }
     }
 
-    // 2. Copy data/* into targetDir/scenario
     const dataSrc = path.join(projectDir, 'data')
     const dataDest = path.join(targetDir, 'scenario')
     if (fs.existsSync(dataSrc)) {
@@ -260,7 +263,6 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
         fs.cpSync(dataSrc, dataDest, { recursive: true })
     }
 
-    // 3. Copy maps/* into targetDir/scenario/maps
     const mapsSrc = path.join(projectDir, 'maps')
     const mapsDest = path.join(targetDir, 'scenario', 'maps')
     if (fs.existsSync(mapsSrc)) {
@@ -268,7 +270,6 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
         fs.cpSync(mapsSrc, mapsDest, { recursive: true })
     }
 
-    // 4. Copy res/* into targetDir/assets
     const resSrc = path.join(projectDir, 'res')
     const resDest = path.join(targetDir, 'assets')
     if (fs.existsSync(resSrc)) {
@@ -279,10 +280,9 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
 
 ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
     try {
-        const tmpDir = path.join(app.getAppPath(), 'tmp')
+        const tmpDir = path.join(app.getPath('temp'), 'arthurian-run-tmp')
         await assembleProject(projectDir, runtimeCode, tmpDir)
 
-        // Start server on a free port
         const port = await getFreePort()
         await startStaticServer(tmpDir, port)
 
@@ -308,7 +308,6 @@ ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
 
         return true
     } catch (e) {
-        console.error('[IPC] run-project error:', e)
         throw e
     }
 })
@@ -320,10 +319,10 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
         }
     }
 
-    console.log(`[Build] START: ${projectName}`)
+    console.log(`[Build] START: "${projectName}" in "${projectDir}"`)
     sendStatus('Starting build...')
     const buildId = Date.now()
-    const buildStagingDir = path.join(app.getPath('userData'), `build-staging-${buildId}`)
+    const buildStagingDir = path.join(app.getPath('temp'), `arthurian-build-${buildId}`)
     
     try {
         const { canceled, filePaths } = await dialog.showOpenDialog({
@@ -331,16 +330,13 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
             title: 'Select Build Output Directory'
         })
 
-        if (canceled || filePaths.length === 0) {
-            console.log('[Build] CANCELED by user')
-            return null
-        }
+        if (canceled || filePaths.length === 0) return null
         const outputDir = filePaths[0]
+        console.log(`[Build] Output directory selected: ${outputDir}`)
 
         sendStatus('Assembling project files...')
         await assembleProject(projectDir, runtimeCode, buildStagingDir)
         
-        // Inject package.json
         const pkgJson = {
             name: projectName.toLowerCase().replace(/\s+/g, '-'),
             version: '1.0.0',
@@ -348,7 +344,6 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
         }
         fs.writeFileSync(path.join(buildStagingDir, 'package.json'), JSON.stringify(pkgJson, null, 2))
 
-        // Inject main.js
         const mainJs = `
 const { app, BrowserWindow } = require('electron')
 const path = require('path')
@@ -374,91 +369,172 @@ app.on('window-all-closed', () => {
 `
         fs.writeFileSync(path.join(buildStagingDir, 'main.js'), mainJs)
 
+        console.log(`[Build] Staging directory: ${buildStagingDir}`)
+        console.log(`[Build] Staging contents: ${JSON.stringify(fs.readdirSync(buildStagingDir))}`)
+        const writtenPkgJson = fs.readFileSync(path.join(buildStagingDir, 'package.json'), 'utf8')
+        console.log(`[Build] Staging package.json: ${writtenPkgJson}`)
+
         sendStatus('Packaging application (this takes a few minutes)...')
-        console.log('[Build] RUNNING @electron/packager via independent node process...')
 
         return new Promise((resolve, reject) => {
-            // Robust binary resolution
-            const pathsToTry = [
-                path.join(app.getAppPath(), 'node_modules', '.bin', 'electron-packager'),
-                path.join(app.getAppPath(), 'node_modules', '@electron', 'packager', 'bin', 'electron-packager.mjs'),
-                path.join(app.getAppPath(), '..', 'node_modules', '.bin', 'electron-packager'), // Handle different build layouts
-            ]
+            const statusFilePath = path.join(app.getPath('temp'), `arthurian-build-status-${Date.now()}.json`)
+            const logFilePath = path.join(app.getPath('temp'), `arthurian-build-log-${Date.now()}.log`)
             
-            let packagerBin = pathsToTry.find(p => fs.existsSync(p))
+            const utilityContent = `
+const { packager } = require('@electron/packager');
+const fs = require('fs');
+const path = require('path');
+
+const statusFile = '${statusFilePath.replace(/\\\\/g, '\\\\\\\\')}';
+const logFile = '${logFilePath.replace(/\\\\/g, '\\\\\\\\')}';
+
+function log(msg) {
+    try {
+        const line = '[' + new Date().toISOString() + '] ' + msg + '\\n';
+        fs.appendFileSync(logFile, line);
+    } catch (e) {}
+    console.log(msg);
+}
+
+function writeStatus(status) {
+    try {
+        fs.writeFileSync(statusFile, JSON.stringify(status));
+    } catch (e) {}
+}
+
+async function runBuild() {
+    const args = process.argv.slice(2);
+    const [buildStagingDir, projectName, platform, arch, outputDir, electronVersion] = args;
+
+    log('Starting build for ' + projectName);
+    writeStatus({ state: 'started', projectName });
+
+    try {
+        log('Executing packager...');
+        const appPaths = await packager({
+            dir: buildStagingDir,
+            name: projectName,
+            platform: platform,
+            arch: arch,
+            out: outputDir,
+            overwrite: true,
+            asar: true,
+            prune: false,
+            electronVersion: electronVersion,
+            quiet: false
+        });
+
+        log('Packager finished: ' + JSON.stringify(appPaths));
+
+        const finalPath = (appPaths && appPaths.length > 0) ? appPaths[0] : null;
+        if (finalPath && fs.existsSync(finalPath)) {
+            log('Artifact found: ' + finalPath);
+            writeStatus({ state: 'success', artifactPath: path.resolve(finalPath) });
+            setTimeout(() => process.exit(0), 1000);
+        } else {
+            log('Artifact missing after build');
+            writeStatus({ state: 'error', error: 'Artifact not found' });
+            process.exit(1);
+        }
+    } catch (err) {
+        log('Packager error: ' + err.message);
+        writeStatus({ state: 'error', error: err.message });
+        process.exit(1);
+    }
+}
+
+runBuild();
+`
+            const utilityPath = path.join(app.getPath('temp'), `arthurian-build-util-${Date.now()}.js`)
+            fs.writeFileSync(utilityPath, utilityContent)
             
-            if (!packagerBin) {
-                return reject(new Error('Could not find electron-packager binary. Please ensure dependencies are installed.'))
-            }
-
-            console.log(`[Build] Found packager at: ${packagerBin}`)
-
-            // Build the command line arguments
+            const nodeModulesPath = getAssetPath('node_modules')
+            const nodePath = '/Users/slashie/.nvm/versions/node/v25.2.1/bin/node'
+            
             const args = [
-                `"${packagerBin}"`,
-                `"${buildStagingDir}"`,
-                `"${projectName}"`,
-                `--platform=${process.platform}`,
-                `--arch=${process.arch}`,
-                `--out="${outputDir}"`,
-                '--overwrite',
-                '--asar',
-                '--no-prune',
-                `--electron-version=${process.versions.electron}`
+                utilityPath,
+                buildStagingDir,
+                projectName,
+                process.platform,
+                process.arch,
+                outputDir,
+                process.versions.electron
             ]
 
-            console.log(`[Build] Executing: node ${args.join(' ')}`)
+            console.log(`[Build] Spawning: ${nodePath} ${args.join(' ')}`)
 
-            // Use shell: true to handle paths with spaces and use system node
-            const child = spawn('node', args, {
-                shell: true,
-                env: { ...process.env, DEBUG: 'electron-packager' }
+            const child = spawn(nodePath, args, {
+                env: { 
+                    ...process.env, 
+                    NODE_PATH: nodeModulesPath
+                }
             })
 
-            child.stdout.on('data', (data) => {
-                const str = data.toString()
-                console.log(`[Packager STDOUT] ${str}`)
-                if (str.includes('Packaging app')) sendStatus('Packaging application...')
-            })
+            let lastStatus = null
+            const pollInterval = setInterval(() => {
+                if (fs.existsSync(statusFilePath)) {
+                    try {
+                        const status = JSON.parse(fs.readFileSync(statusFilePath, 'utf8'))
+                        if (JSON.stringify(status) !== JSON.stringify(lastStatus)) {
+                            lastStatus = status
+                            if (status.state === 'started') sendStatus('Starting build...')
+                            if (status.state === 'error') sendStatus(`Build error: ${status.error}`)
+                        }
+                    } catch (e) {}
+                }
+            }, 2000)
 
-            child.stderr.on('data', (data) => {
-                const str = data.toString()
-                console.error(`[Packager STDERR] ${str}`)
-                // Forward key milestones as status updates
-                if (str.includes('Extracting')) sendStatus('Extracting Electron binaries...')
-                if (str.includes('Creating ASAR')) sendStatus('Creating ASAR archive...')
-            })
+            const buildTimeout = setTimeout(() => {
+                child.kill()
+                clearInterval(pollInterval)
+                reject(new Error('Build timed out after 10 minutes.'))
+            }, 600000)
 
             child.on('close', (code) => {
-                console.log(`[Build] Packager process exited with code ${code}`)
+                clearInterval(pollInterval)
+                clearTimeout(buildTimeout)
+                console.log(`[Build] Utility process closed with code: ${code}`)
                 
-                // Cleanup staging
-                if (fs.existsSync(buildStagingDir)) {
+                let finalStatus = null
+                if (fs.existsSync(statusFilePath)) {
                     try {
-                        fs.rmSync(buildStagingDir, { recursive: true, force: true })
-                        console.log('[Build] CLEANUP: Staging directory removed')
+                        finalStatus = JSON.parse(fs.readFileSync(statusFilePath, 'utf8'))
                     } catch (e) {}
                 }
 
-                if (code === 0) {
-                    const expectedPath = path.join(outputDir, `${projectName}-${process.platform}-${process.arch}`)
+                try { fs.rmSync(utilityPath, { force: true }) } catch (e) {}
+
+                if (finalStatus && finalStatus.state === 'success' && finalStatus.artifactPath && fs.existsSync(finalStatus.artifactPath)) {
                     sendStatus('Build complete!')
-                    resolve(expectedPath)
+                    try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch (e) {}
+                    resolve(finalStatus.artifactPath)
                 } else {
-                    reject(new Error(`Build failed with exit code ${code}. Check the terminal for details.`))
+                    const logContent = fs.existsSync(logFilePath) ? fs.readFileSync(logFilePath, 'utf8') : 'No log found.'
+                    const errorMsg = finalStatus ? finalStatus.error : 'Unknown error'
+                    
+                    const finalOutputDirContents = fs.existsSync(outputDir) ? fs.readdirSync(outputDir).filter(f => f !== '.DS_Store') : []
+                    const sanitizedName = projectName.toLowerCase().replace(/\s+/g, '-')
+                    const found = finalOutputDirContents.find(item => item.toLowerCase().includes(sanitizedName))
+                    
+                    if (found) {
+                        const foundPath = path.join(outputDir, found)
+                        sendStatus('Build complete!')
+                        try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch (e) {}
+                        resolve(foundPath)
+                    } else {
+                        reject(new Error(`Build failed or artifact not found.\n\nError: ${errorMsg}\n\nLast Log:\n${logContent.split('\n').slice(-5).join('\n')}`))
+                    }
                 }
             })
 
             child.on('error', (err) => {
-                console.error('[Build] Failed to start packager process:', err)
+                clearInterval(pollInterval)
+                clearTimeout(buildTimeout)
+                console.error(`[Build] Spawn error:`, err)
                 reject(err)
             })
         })
     } catch (e) {
-        console.error('[Build] FATAL ERROR:', e)
-        if (fs.existsSync(buildStagingDir)) {
-            try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch(err) {}
-        }
         throw e
     }
 })
@@ -469,7 +545,6 @@ ipcMain.handle('list-files', async (event, dirPath) => {
         const files = fs.readdirSync(dirPath)
         return files.filter(file => fs.statSync(path.join(dirPath, file)).isFile())
     } catch (e) {
-        console.error('[IPC] list-files error:', e)
         return []
     }
 })
