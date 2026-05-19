@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('electron', {
   buildProject: (projectDir, runtimeCode, projectName) => ipcRenderer.invoke('build-project', projectDir, runtimeCode, projectName),
   getTemplates: () => ipcRenderer.invoke('get-templates'),
   getRuntimes: () => ipcRenderer.invoke('get-runtimes'),
+  getRecentProjects: () => ipcRenderer.invoke('get-recent-projects'),
   createProject: (name, templateDir, runtimeCode) => ipcRenderer.invoke('create-project', { name, templateDir, runtimeCode }),
   onMenuAction: (callback) => {
     const listener = (event, action) => callback(action)

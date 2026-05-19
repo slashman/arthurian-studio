@@ -20,6 +20,7 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
   const [showNewProject, setShowNewProject] = useState(initialShowNewProject);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [runtimes, setRuntimes] = useState<Runtime[]>([]);
+  const [recentProjects, setRecentProjects] = useState<string[]>([]);
   const [projectName, setProjectName] = useState('MyNewProject');
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [selectedRuntime, setSelectedRuntime] = useState<string | null>(null);
@@ -37,6 +38,9 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
       if (runtimesData.runtimes.length > 0) {
         setSelectedRuntime(runtimesData.runtimes[0].code);
       }
+
+      const recentData = await window.electron.getRecentProjects();
+      setRecentProjects(recentData);
     };
     fetchData();
   }, []);
@@ -179,6 +183,39 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
             <span>New Project</span>
           </button>
         </div>
+
+        {recentProjects.length > 0 && (
+          <div style={{ marginTop: '50px', maxWidth: '600px', margin: '50px auto 0 auto', textAlign: 'left' }}>
+            <h3 style={{ borderBottom: '1px solid #333', paddingBottom: '10px', marginBottom: '15px', color: '#888', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Recent Projects</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {recentProjects.map((path) => (
+                <div 
+                  key={path}
+                  onClick={() => onOpen(path)}
+                  style={{ 
+                    padding: '12px 16px', 
+                    backgroundColor: '#2d2d2d', 
+                    border: '1px solid #3c3c3c',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    transition: 'background-color 0.2s'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#3c3c3c'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#2d2d2d'}
+                >
+                  <FolderOpen size={18} color="#007acc" />
+                  <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    <span style={{ fontSize: '0.95rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{path.split(/[/\\]/).pop()}</span>
+                    <span style={{ fontSize: '0.75rem', color: '#666', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{path}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

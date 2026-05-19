@@ -27,6 +27,37 @@ function getAssetPath(relativePath) {
     return path.join(app.getAppPath(), relativePath)
 }
 
+function getRecentProjectsFile() {
+    return path.join(app.getPath('userData'), 'recent-projects.json');
+}
+
+function getRecentProjects() {
+    try {
+        const filePath = getRecentProjectsFile();
+        if (fs.existsSync(filePath)) {
+            return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        }
+    } catch (e) {
+        console.error('Failed to read recent projects:', e);
+    }
+    return [];
+}
+
+function addRecentProject(filePath) {
+    try {
+        let recent = getRecentProjects();
+        // Remove existing entry if it exists
+        recent = recent.filter(p => p !== filePath);
+        // Add to front
+        recent.unshift(filePath);
+        // Keep only top 10
+        recent = recent.slice(0, 10);
+        fs.writeFileSync(getRecentProjectsFile(), JSON.stringify(recent), 'utf8');
+    } catch (e) {
+        console.error('Failed to save recent project:', e);
+    }
+}
+
 // Register protocol before app is ready
 protocol.registerSchemesAsPrivileged([
   { scheme: 'media', privileges: { bypassCSP: true, standard: true, secure: true, supportFetchAPI: true } }
@@ -95,6 +126,10 @@ app.on('window-all-closed', () => {
   app.quit()
 })
 
+ipcMain.handle('get-recent-projects', async () => {
+    return getRecentProjects();
+});
+
 ipcMain.handle('get-templates', async () => {
     try {
         const templatesPath = getAssetPath('templates/templates.json')
@@ -155,6 +190,7 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
             fs.renameSync(oldProjPath, newProjPath)
         }
 
+        addRecentProject(newProjPath)
         return newProjPath
     } catch (e) {
         throw e
@@ -173,6 +209,15 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   }
 
   const projectDir = path.dirname(filePath)
+  if (!fs.existsSync(filePath)) {
+    // If file doesn't exist (e.g. recent project moved/deleted), remove from list
+    let recent = getRecentProjects();
+    recent = recent.filter(p => p !== filePath);
+    fs.writeFileSync(getRecentProjectsFile(), JSON.stringify(recent), 'utf8');
+    throw new Error(`Project file not found: ${filePath}`);
+  }
+
+  addRecentProject(filePath)
   const content = fs.readFileSync(filePath, 'utf8')
   
   let project;
