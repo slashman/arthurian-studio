@@ -11,9 +11,13 @@ export interface ScenarioPosition {
   y: number;
 }
 
+export interface ScenarioStartingPartyMember {
+  id: string;
+}
+
 export interface ScenarioStartingState {
   minuteOfDay: number;
-  party: string[];
+  party: ScenarioStartingPartyMember[];
   scene: string;
   position: ScenarioPosition;
 }

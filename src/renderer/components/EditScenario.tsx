@@ -45,11 +45,11 @@ const EditScenario: React.FC<EditScenarioProps> = ({
   };
 
   const addPartyMember = (id: string) => {
-    if (scenario.startingState.party.includes(id)) {
+    if (scenario.startingState.party.find(pm => pm.id === id)) {
         alert('This NPC is already in the party.');
         return;
     }
-    updateStartingState('party', [...scenario.startingState.party, id]);
+    updateStartingState('party', [...scenario.startingState.party, { id }]);
     setShowNPCPicker(false);
   };
 
@@ -146,7 +146,7 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                         </div>
                     ) : (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', padding: '10px' }}>
-                            {scenario.startingState.party.map((npcId, idx) => (
+                            {scenario.startingState.party.map((npc, idx) => (
                                 <div 
                                     key={idx}
                                     style={{ 
@@ -160,7 +160,7 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                                         border: '1px solid #444'
                                     }}
                                 >
-                                    <span style={{ color: '#4ec9b0' }}>{npcId}</span>
+                                    <span style={{ color: '#4ec9b0' }}>{npc.id}</span>
                                     <button 
                                         onClick={() => removePartyMember(idx)}
                                         style={{ background: 'transparent', border: 'none', color: '#ff4444', cursor: 'pointer', padding: '2px', display: 'flex' }}
