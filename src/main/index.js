@@ -515,6 +515,18 @@ runBuild();
                 }
             })
 
+            let stdoutContent = ''
+            let stderrContent = ''
+
+            child.stdout.on('data', (data) => {
+                console.log(`[Build Utility stdout]: ${data}`)
+                stdoutContent += data + '\n'
+            })
+            child.stderr.on('data', (data) => {
+                console.error(`[Build Utility stderr]: ${data}`)
+                stderrContent += data + '\n'
+            })
+
             let lastStatus = null
             const pollInterval = setInterval(() => {
                 if (fs.existsSync(statusFilePath)) {
@@ -554,8 +566,11 @@ runBuild();
                     try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch (e) {}
                     resolve(finalStatus.artifactPath)
                 } else {
-                    const logContent = fs.existsSync(logFilePath) ? fs.readFileSync(logFilePath, 'utf8') : 'No log found.'
-                    const errorMsg = finalStatus ? finalStatus.error : 'Unknown error'
+                    let logContent = fs.existsSync(logFilePath) ? fs.readFileSync(logFilePath, 'utf8') : 'No log found.'
+                    let errorContent = finalStatus ? finalStatus.error : 'Unknown error'
+
+                    logContent += '----\n' + stdoutContent
+                    errorContent += '----\n' + stderrContent
                     
                     const finalOutputDirContents = fs.existsSync(outputDir) ? fs.readdirSync(outputDir).filter(f => f !== '.DS_Store') : []
                     const sanitizedName = projectName.toLowerCase().replace(/\s+/g, '-')
@@ -567,7 +582,7 @@ runBuild();
                         try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch (e) {}
                         resolve(foundPath)
                     } else {
-                        reject(new Error(`Build failed or artifact not found.\n\nError: ${errorMsg}\n\nLast Log:\n${logContent.split('\n').slice(-5).join('\n')}`))
+                        reject(new Error(`Build failed or artifact not found.\n\nError: ${errorContent}\n\nLast Log:\n${logContent.split('\n').slice(-5).join('\n')}`))
                     }
                 }
             })
