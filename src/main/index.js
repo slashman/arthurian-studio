@@ -418,14 +418,16 @@ app.on('window-all-closed', () => {
         return new Promise((resolve, reject) => {
             const statusFilePath = path.join(app.getPath('temp'), `arthurian-build-status-${Date.now()}.json`)
             const logFilePath = path.join(app.getPath('temp'), `arthurian-build-log-${Date.now()}.log`)
+            const nodeModulesPath = getAssetPath('node_modules')
             
             const utilityContent = `
-const { packager } = require('@electron/packager');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const statusFile = ${JSON.stringify(statusFilePath)};
 const logFile = ${JSON.stringify(logFilePath)};
+const nodeModulesPath = ${JSON.stringify(nodeModulesPath)};
 
 function log(msg) {
     try {
@@ -441,6 +443,9 @@ function writeStatus(status) {
 }
 
 async function runBuild() {
+    const packagerEntry = path.join(nodeModulesPath, '@electron', 'packager', 'dist', 'index.js');
+    const { packager } = await import(pathToFileURL(packagerEntry).href);
+
     const args = process.argv.slice(2);
     const [buildStagingDir, projectName, platform, arch, outputDir, electronVersion] = args;
 
@@ -485,8 +490,7 @@ runBuild();
 `
             const utilityPath = path.join(app.getPath('temp'), `arthurian-build-util-${Date.now()}.js`)
             fs.writeFileSync(utilityPath, utilityContent)
-            
-            const nodeModulesPath = getAssetPath('node_modules')
+
             const nodePath = findNodeExecutable()
             if (!nodePath) {
                 throw new Error(
