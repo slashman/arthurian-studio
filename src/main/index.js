@@ -5,6 +5,7 @@ const { pathToFileURL } = require('url')
 const { spawn } = require('child_process')
 import { getFreePort, startStaticServer, stopStaticServer } from './staticServer'
 import { createMenu } from './menu'
+import { findNodeExecutable } from './findNodeExecutable'
 
 /**
  * Resolves the path to an asset (runtime, template, or dependency).
@@ -486,7 +487,14 @@ runBuild();
             fs.writeFileSync(utilityPath, utilityContent)
             
             const nodeModulesPath = getAssetPath('node_modules')
-            const nodePath = '/Users/slashie/.nvm/versions/node/v25.2.1/bin/node'
+            const nodePath = findNodeExecutable()
+            if (!nodePath) {
+                throw new Error(
+                    'Could not find a Node.js installation on this machine. ' +
+                    'Please install Node.js from https://nodejs.org, or set ARTHURIAN_NODE_PATH ' +
+                    'to point at your node binary.'
+                )
+            }
             
             const args = [
                 utilityPath,
