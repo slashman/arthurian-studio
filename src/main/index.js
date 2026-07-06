@@ -424,8 +424,8 @@ const { packager } = require('@electron/packager');
 const fs = require('fs');
 const path = require('path');
 
-const statusFile = '${statusFilePath.replace(/\\\\/g, '\\\\\\\\')}';
-const logFile = '${logFilePath.replace(/\\\\/g, '\\\\\\\\')}';
+const statusFile = ${JSON.stringify(statusFilePath)};
+const logFile = ${JSON.stringify(logFilePath)};
 
 function log(msg) {
     try {
