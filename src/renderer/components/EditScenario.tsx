@@ -44,6 +44,16 @@ const EditScenario: React.FC<EditScenarioProps> = ({
     });
   };
 
+  const updateWindowTitle = (windowTitle: string) => {
+    onUpdateScenario({
+      ...scenario,
+      config: {
+        ...scenario.config,
+        windowTitle
+      }
+    });
+  };
+
   const addPartyMember = (id: string) => {
     if (scenario.startingState.party.find(pm => pm.id === id)) {
         alert('This NPC is already in the party.');
@@ -69,7 +79,16 @@ const EditScenario: React.FC<EditScenarioProps> = ({
       <p style={{ color: '#888', marginBottom: '20px' }}>Defines the entry point of your game, including starting position, time, and initial party members.</p>
 
       <div className="tab-content" style={{ marginTop: '20px', maxWidth: '800px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
+            <div className="form-group">
+                <label>Window Title</label>
+                <input 
+                    type="text" 
+                    style={{ width: '300px' }}
+                    value={scenario.config.windowTitle} 
+                    onChange={(e) => updateWindowTitle(e.target.value)} 
+                />
+            </div>
             <div className="form-group">
                 <label>Starting Minute of Day</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

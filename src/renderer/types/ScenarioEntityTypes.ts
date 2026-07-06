@@ -4,6 +4,7 @@ export interface ScenarioConfig {
   chunkSize: number;
   chunksWidth: number;
   chunksHeight: number;
+  windowTitle: string;
 }
 
 export interface ScenarioPosition {

@@ -320,6 +320,12 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
         fs.mkdirSync(resDest, { recursive: true })
         fs.cpSync(resSrc, resDest, { recursive: true })
     }
+
+    // Here we need to customize the runtime by replacing stuff, initially in index.html we need to inject the window name
+    const indexPath = path.join(targetDir, 'index.html');
+    const scenarioData = JSON.parse(fs.readFileSync(path.join(targetDir, 'scenario', 'scenario.json')));
+    const indexContent = fs.readFileSync(indexPath, 'utf8').replace(/<title>.*?<\/title>/, '<title>' + scenarioData.config.windowTitle + '</title>');
+    fs.writeFileSync(indexPath, indexContent, 'utf8');
 }
 
 ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
