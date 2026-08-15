@@ -1,11 +1,14 @@
 import React, { useState } from 'react'
 import { Users, Palette, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Settings, FolderOpen, Layers, BookOpen, Play, FilePlus, Info } from 'lucide-react'
 
+
+export type menuTabId = 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info' | 'assets';
+
 interface SidebarProps {
-  activeTab: 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info';
+  activeTab: menuTabId;
   tilesets: { id: string }[];
   selectedTilesetIndex: number | null;
-  onSelectTab: (tab: 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info') => void;
+  onSelectTab: (tab: menuTabId) => void;
   onSelectTileset: (index: number) => void;
   onRun?: () => void;
   onBuild?: () => void;
@@ -100,6 +103,15 @@ const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => onSelectTab('cutscenes')}
           >
             <FileText size={16} /> Cutscenes
+          </div>
+
+          {/* Assets Header */}
+
+          <div 
+            className={`sidebar-item ${activeTab === 'assets' ? 'active' : ''}`}
+            onClick={() => onSelectTab('assets')}
+          >
+            <BookOpen size={16} /> Assets
           </div>
 
           {/* Tilesets Header */}

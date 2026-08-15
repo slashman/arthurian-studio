@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import Sidebar from './components/Sidebar'
+import Sidebar, { menuTabId } from './components/Sidebar'
 import EditMobTypes from './components/EditMobTypes'
 import EditAppearances from './components/EditAppearances'
 import EditItems from './components/EditItems'
@@ -28,7 +28,7 @@ import { ProjectData } from './types/GeneralEntityTypes'
 
 function App() {
   const { projectData, setProjectData } = useProject();
-  const [activeTab, setActiveTab] = useState<'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info'>('quickstart')
+  const [activeTab, setActiveTab] = useState<menuTabId>('quickstart')
   const [selectedTilesetIndex, setSelectedTilesetIndex] = useState<number | null>(null)
   const [selectedMap, setSelectedMap] = useState<string | null>(null)
   const [showNewProjectLoader, setShowNewProjectLoader] = useState(false)
@@ -129,6 +129,7 @@ function App() {
     let targetFileRelative = '';
     if (activeTab === 'mobTypes') targetFileRelative = project.mobTypesFile;
     else if (activeTab === 'appearances') targetFileRelative = project.appearancesFile;
+    else if (activeTab === 'assets') targetFileRelative = project.assetsFile;
     else if (activeTab === 'items') targetFileRelative = project.itemsFile;
     else if (activeTab === 'npcs') targetFileRelative = project.npcsFile;
     else if (activeTab === 'tilesets') targetFileRelative = project.tilesetsFile || 'data/tilesets.json';
@@ -305,7 +306,7 @@ function App() {
     setEditingSubtype(null)
   }
 
-  const handleSelectTab = (tab: 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info') => {
+  const handleSelectTab = (tab: menuTabId) => {
       setActiveTab(tab);
       if (tab !== 'appearances') setSelectedTilesetIndex(null);
       if (tab !== 'map-editor') setSelectedMap(null);
@@ -409,6 +410,9 @@ function App() {
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
+      ) : activeTab === 'assets' ? (
+          // TODO: Implement similar to EditTilesets
+          <p>Placeholder</p>
       ) : activeTab === 'map-editor' ? (
           <TileMapEditor filename={selectedMap || ''} />
       ) : (
