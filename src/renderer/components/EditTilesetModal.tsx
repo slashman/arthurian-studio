@@ -96,6 +96,7 @@ const EditTilesetModal: React.FC<EditTilesetModalProps> = ({
 
       {showAssetPicker && (
         <AssetPickerModal 
+          prefix="res/"
           onSelect={(path) => {
             onUpdateItem({...editingItem, file: path});
             setShowAssetPicker(false);

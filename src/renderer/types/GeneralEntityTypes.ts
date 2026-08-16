@@ -4,6 +4,7 @@ import { Item } from './ItemEntityTypes';
 import { NPC } from './NPCEntityTypes';
 import { ObjectType } from './ObjectEntityTypes';
 import { Scenario } from './ScenarioEntityTypes';
+import { AssetDefinition } from './AssetEntityTypes';
 
 export interface ArthurianProject {
   projectName?: string;
@@ -18,6 +19,7 @@ export interface ArthurianProject {
   npcsFile: string;
   objectTypesFile: string;
   tilesetsFile: string;
+  assetsFile?: string;
   scenarioFile: string;
   tileWidth: number;
   tileHeight: number;
@@ -41,5 +43,6 @@ export interface ProjectData {
     objectTypes: ObjectType[];
     scenario: Scenario;
     tilesets: TilesetDefinition[];
+    assets: AssetDefinition[];
   };
 }

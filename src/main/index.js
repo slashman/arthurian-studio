@@ -236,6 +236,7 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   const itemsPath = path.resolve(projectDir, project.itemsFile || 'data/items.json')
   const npcsPath = path.resolve(projectDir, project.npcsFile || 'data/npcs.json')
   const tilesetsPath = path.resolve(projectDir, project.tilesetsFile || 'data/tilesets.json')
+  const assetsPath = path.resolve(projectDir, project.assetsFile || 'data/assets.json')
   const objectTypesPath = path.resolve(projectDir, project.objectTypesFile || 'data/objectTypes.json')
   const scenarioPath = path.resolve(projectDir, project.scenarioFile || 'data/scenario.json')
 
@@ -244,6 +245,16 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   const items = JSON.parse(fs.readFileSync(itemsPath, 'utf8'))
   const npcs = JSON.parse(fs.readFileSync(npcsPath, 'utf8'))
   const tilesets = fs.existsSync(tilesetsPath) ? JSON.parse(fs.readFileSync(tilesetsPath, 'utf8')) : []
+  let assets = []
+  if (fs.existsSync(assetsPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(assetsPath, 'utf8'))
+      assets = Array.isArray(parsed) ? parsed : (parsed.assets || [])
+    } catch (e) {
+      console.error('Error loading assets.json:', e)
+      assets = []
+    }
+  }
   const objectTypes = fs.existsSync(objectTypesPath) ? JSON.parse(fs.readFileSync(objectTypesPath, 'utf8')) : []
   const scenario = fs.existsSync(scenarioPath) ? JSON.parse(fs.readFileSync(scenarioPath, 'utf8')) : null
 
@@ -256,6 +267,7 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       items,
       npcs,
       tilesets,
+      assets,
       objectTypes,
       scenario
     }

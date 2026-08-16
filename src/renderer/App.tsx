@@ -18,6 +18,8 @@ import EditWorld from './components/EditWorld'
 import EditWorldConfig from './components/EditWorldConfig'
 import EditTilesets from './components/EditTilesets'
 import EditTilesetModal from './components/EditTilesetModal'
+import EditAssets from './components/EditAssets'
+import EditAssetModal from './components/EditAssetModal'
 import EditProjectInfo from './components/EditProjectInfo'
 import Quickstart from './components/Quickstart'
 import ProjectLoader from './components/ProjectLoader'
@@ -129,7 +131,7 @@ function App() {
     let targetFileRelative = '';
     if (activeTab === 'mobTypes') targetFileRelative = project.mobTypesFile;
     else if (activeTab === 'appearances') targetFileRelative = project.appearancesFile;
-    else if (activeTab === 'assets') targetFileRelative = project.assetsFile;
+    else if (activeTab === 'assets') targetFileRelative = project.assetsFile || 'data/assets.json';
     else if (activeTab === 'items') targetFileRelative = project.itemsFile;
     else if (activeTab === 'npcs') targetFileRelative = project.npcsFile;
     else if (activeTab === 'tilesets') targetFileRelative = project.tilesetsFile || 'data/tilesets.json';
@@ -140,6 +142,8 @@ function App() {
     
     const dataToSave = (activeTab === 'scenario' || activeTab === 'cutscenes' || activeTab === 'world-config' || activeTab === 'world-maps') 
         ? projectData.data.scenario 
+        : activeTab === 'assets'
+        ? { assets: projectData.data.assets || [] }
         : projectData.data[activeTab as keyof typeof projectData.data];
     await window.electron.saveData(fullPath, dataToSave)
     alert('Saved!')
@@ -185,6 +189,10 @@ function App() {
       const currentList = [...newData.data.tilesets];
       currentList.splice(index, 1);
       newData.data.tilesets = currentList;
+    } else if (activeTab === 'assets') {
+      const currentList = [...(newData.data.assets || [])];
+      currentList.splice(index, 1);
+      newData.data.assets = currentList;
     } else if (activeTab === 'cutscenes') {
       const sceneIds = Object.keys(newData.data.scenario.scenes);
       const targetId = sceneIds[index];
@@ -261,6 +269,14 @@ function App() {
             currentList.push(editingItem)
         }
         newData.data.tilesets = currentList;
+    } else if (activeTab === 'assets') {
+        const currentList = [...(newData.data.assets || [])];
+        if (editIndex >= 0) {
+            currentList[editIndex] = editingItem
+        } else {
+            currentList.push(editingItem)
+        }
+        newData.data.assets = currentList;
     } else if (activeTab === 'cutscenes') {
         const newScenes = { ...newData.data.scenario.scenes };
         if (editIndex >= 0) {
@@ -411,8 +427,13 @@ function App() {
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'assets' ? (
-          // TODO: Implement similar to EditTilesets
-          <p>Placeholder</p>
+          <EditAssets 
+            items={projectData.data.assets || []}
+            onAddItem={() => handleAddItem(undefined, { type: 'image', key: '', url: '' })}
+            onSave={handleSave}
+            onEditItem={handleEditItem}
+            onDeleteItem={handleDeleteItem}
+          />
       ) : activeTab === 'map-editor' ? (
           <TileMapEditor filename={selectedMap || ''} />
       ) : (
@@ -499,6 +520,16 @@ function App() {
 
       {editingItem && activeTab === 'tilesets' && (
         <EditTilesetModal 
+          editingItem={editingItem}
+          editIndex={editIndex}
+          onCancel={() => setEditingItem(null)}
+          onConfirm={saveEdit}
+          onUpdateItem={setEditingItem}
+        />
+      )}
+
+      {editingItem && activeTab === 'assets' && (
+        <EditAssetModal 
           editingItem={editingItem}
           editIndex={editIndex}
           onCancel={() => setEditingItem(null)}

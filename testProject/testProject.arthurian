@@ -6,6 +6,7 @@
     "itemsFile": "data/items.json",
     "npcsFile": "data/npcs.json",
     "tilesetsFile": "data/tilesets.json",
+    "assetsFile": "data/assets.json",
     "tileWidth": 16,
     "tileHeight": 16
 }
