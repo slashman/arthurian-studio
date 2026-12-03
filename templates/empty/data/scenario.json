@@ -1,0 +1,27 @@
+{
+  "config": {
+    "tileWidth": 16,
+    "tileHeight": 16,
+    "chunkSize": 64,
+    "chunksWidth": 1,
+    "chunksHeight": 1,
+    "windowTitle": "New Arthurian Game"
+  },
+  "startingState": {
+    "minuteOfDay": 600,
+    "party": [],
+    "position": {
+      "x": 32,
+      "y": 32
+    }
+  },
+  "maps": [
+    {
+      "name": "start",
+      "filename": "start.json",
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "scenes": {}
+}

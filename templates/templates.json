@@ -1,10 +1,16 @@
 {
-    "templates": [
-        {
-            "name": "OAX6 - Standard",
-            "directory": "oax6-standard",
-            "code": "oax6-std",
-            "version": "1.0.0"
-        }
-    ]
+  "templates": [
+    {
+      "name": "Law of Virtue (demo)",
+      "directory": "lawOfVirtue",
+      "code": "lawOfVirtue",
+      "version": "1.0.0"
+    },
+    {
+      "name": "Empty",
+      "directory": "empty",
+      "code": "empty",
+      "version": "1.0.0"
+    }
+  ]
 }

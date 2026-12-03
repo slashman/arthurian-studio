@@ -1,0 +1,11 @@
+Assets management
+Allow setting the title screen using assets (or just edit the asset by key I guess)
+Save changes should not be individual to each page; should be a general action.
+Only the Terrain tileset should be available for tile selection.
+The palette picker should only appear if a tiles layer is selected, in the lower part of the panel
+Allow navigating to neighborghood chunks
+
+# Done
+data files should be composed by merging (cascade): for ALL json data files, the runtime's file is the base and the project's data/ file overlays it by id/key (project wins). The editor shows inherited runtime entries as overridable.
+  - Runtime scenario/ keeps only engine-generic data (UI assets, default config). The player character (avatar NPC) is defined per template.
+  - Move the demo content into a `lawOfVirtue` template (rename oax6-standard), and add an `empty` template.

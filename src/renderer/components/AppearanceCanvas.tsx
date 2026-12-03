@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react'
 import { useProject } from '../ProjectContext'
+import { getAssetMediaUrl } from './AssetPreview'
 
 interface AppearanceCanvasProps {
   tilesetId: string;
@@ -24,15 +25,8 @@ const AppearanceCanvas: React.FC<AppearanceCanvasProps> = ({
   const tileWidth = tilesetDef?.tileWidth || projectData.project.tileWidth || 16;
   const tileHeight = tilesetDef?.tileHeight || projectData.project.tileHeight || 16;
 
-  // Resolve image path
-  const lastSlash = Math.max(projectData.filePath.lastIndexOf('/'), projectData.filePath.lastIndexOf('\\'));
-  const projectDir = projectData.filePath.substring(0, lastSlash);
-  const imgPathRelative = tilesetDef?.file || '';
-  
-  // Only build URL if we have a valid path fragment
-  const mediaUrl = imgPathRelative 
-    ? `media:///${(projectDir + (projectDir.includes('/') ? '/' : '\\') + imgPathRelative).replace(/\\/g, '/')}`
-    : null;
+  // Resolve image path using getAssetMediaUrl
+  const mediaUrl = tilesetDef?.file ? getAssetMediaUrl(projectData.filePath, tilesetDef.file) : null;
 
   useEffect(() => {
     const canvas = canvasRef.current;

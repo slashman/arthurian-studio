@@ -1,0 +1,10 @@
+[
+  {
+    "id": "avatar",
+    "name": "Avatar",
+    "type": "avatar",
+    "alignment": "player",
+    "backpack": "backpack",
+    "items": []
+  }
+]

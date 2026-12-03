@@ -1,0 +1,13 @@
+[
+  {
+    "id": "avatar",
+    "appearance": "man1",
+    "name": "Avatar",
+    "hp": 200,
+    "damage": 15,
+    "defense": 2,
+    "speed": 5,
+    "corpse": "manCorpse",
+    "portrait": "portraitAvatar"
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "tileset": "mobs",
+    "mobs": [
+      {
+        "id": "man1",
+        "u": [
+          3,
+          4,
+          5,
+          4
+        ],
+        "d": [
+          0,
+          1,
+          2,
+          1
+        ],
+        "l": [
+          9,
+          10,
+          11,
+          10
+        ],
+        "r": [
+          6,
+          7,
+          8,
+          7
+        ],
+        "asleep": 12
+      }
+    ],
+    "items": [
+      {
+        "id": "manCorpse",
+        "i": 12
+      }
+    ]
+  },
+  {
+    "tileset": "items",
+    "items": [
+      {
+        "id": "backpack",
+        "i": 162
+      }
+    ]
+  },
+  {
+    "tileset": "portraits",
+    "items": [
+      {
+        "id": "portraitAvatar",
+        "i": 0
+      }
+    ]
+  }
+]

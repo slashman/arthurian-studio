@@ -1,0 +1,16 @@
+[
+  {
+    "id": "manCorpse",
+    "appearance": "manCorpse",
+    "name": "Man Body",
+    "capacity": 10
+  },
+  {
+    "id": "backpack",
+    "type": "container",
+    "description": "A pack that is carried in the back.",
+    "name": "Backpack",
+    "appearance": "backpack",
+    "containerType": "backpack"
+  }
+]

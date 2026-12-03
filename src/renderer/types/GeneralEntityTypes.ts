@@ -18,7 +18,6 @@ export interface ArthurianProject {
   itemsFile: string;
   npcsFile: string;
   objectTypesFile: string;
-  tilesetsFile: string;
   assetsFile?: string;
   scenarioFile: string;
   tileWidth: number;
@@ -45,4 +44,6 @@ export interface ProjectData {
     tilesets: TilesetDefinition[];
     assets: AssetDefinition[];
   };
+  /** The runtime's own scenario/*.json files (the cascade base layer), keyed by file name. */
+  runtimeData?: Record<string, unknown>;
 }

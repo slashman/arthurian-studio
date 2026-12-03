@@ -6,6 +6,7 @@ const { spawn } = require('child_process')
 import { getFreePort, startStaticServer, stopStaticServer } from './staticServer'
 import { createMenu } from './menu'
 import { findNodeExecutable } from './findNodeExecutable'
+import { mergeDataFile, readJsonDir } from './dataMerge'
 
 /**
  * Resolves the path to an asset (runtime, template, or dependency).
@@ -235,7 +236,6 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   const appearancesPath = path.resolve(projectDir, project.appearancesFile)
   const itemsPath = path.resolve(projectDir, project.itemsFile || 'data/items.json')
   const npcsPath = path.resolve(projectDir, project.npcsFile || 'data/npcs.json')
-  const tilesetsPath = path.resolve(projectDir, project.tilesetsFile || 'data/tilesets.json')
   const assetsPath = path.resolve(projectDir, project.assetsFile || 'data/assets.json')
   const objectTypesPath = path.resolve(projectDir, project.objectTypesFile || 'data/objectTypes.json')
   const scenarioPath = path.resolve(projectDir, project.scenarioFile || 'data/scenario.json')
@@ -244,7 +244,6 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   const appearances = JSON.parse(fs.readFileSync(appearancesPath, 'utf8'))
   const items = JSON.parse(fs.readFileSync(itemsPath, 'utf8'))
   const npcs = JSON.parse(fs.readFileSync(npcsPath, 'utf8'))
-  const tilesets = fs.existsSync(tilesetsPath) ? JSON.parse(fs.readFileSync(tilesetsPath, 'utf8')) : []
   let assets = []
   if (fs.existsSync(assetsPath)) {
     try {
@@ -255,8 +254,24 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       assets = []
     }
   }
+  // Base layer from the project's runtime. Editors still edit only the project's own
+  // entries; tilesets come from the merged asset list so inherited spritesheets show up.
+  const runtimeData = readJsonDir(path.join(getRuntimePath(project.runtimeCode), 'scenario'))
+  const runtimeAssets = runtimeData['assets.json'] ? (runtimeData['assets.json'].assets || []) : []
+  const mergedAssets = mergeDataFile('assets.json', { assets: runtimeAssets }, { assets }).assets
+  const tilesets = mergedAssets
+    .filter(a => a.type === 'spritesheet')
+    .map(a => ({
+      id: a.key,
+      file: a.url,
+      tileWidth: a.width,
+      tileHeight: a.height
+    }))
   const objectTypes = fs.existsSync(objectTypesPath) ? JSON.parse(fs.readFileSync(objectTypesPath, 'utf8')) : []
-  const scenario = fs.existsSync(scenarioPath) ? JSON.parse(fs.readFileSync(scenarioPath, 'utf8')) : null
+  const projectScenario = fs.existsSync(scenarioPath) ? JSON.parse(fs.readFileSync(scenarioPath, 'utf8')) : undefined
+  // scenario.json is a single settings object: the editor works on it with the runtime's
+  // defaults filled in, so a partial project file still has every field the UI expects.
+  const scenario = projectScenario ? mergeDataFile('scenario.json', runtimeData['scenario.json'], projectScenario) : null
 
   return {
     filePath,
@@ -270,7 +285,8 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       assets,
       objectTypes,
       scenario
-    }
+    },
+    runtimeData
   }
 })
 
@@ -288,13 +304,17 @@ ipcMain.handle('load-file', async (event, filePath) => {
     }
 })
 
-async function assembleProject(projectDir, runtimeCode, targetDir) {
+/** Absolute path of a runtime's folder, by code; falls back to oax6-nightly. */
+function getRuntimePath(runtimeCode) {
     const runtimesJsonPath = getAssetPath('runtimes/runtimes.json')
     const runtimesData = JSON.parse(fs.readFileSync(runtimesJsonPath, 'utf8'))
     const runtime = runtimesData.runtimes.find(r => r.code === runtimeCode)
     const runtimeDir = runtime ? runtime.directory : 'oax6-nightly'
+    return getAssetPath(`runtimes/${runtimeDir}`)
+}
 
-    const runtimeSrc = getAssetPath(`runtimes/${runtimeDir}`)
+async function assembleProject(projectDir, runtimeCode, targetDir) {
+    const runtimeSrc = getRuntimePath(runtimeCode)
     
     if (fs.existsSync(targetDir)) {
         fs.rmSync(targetDir, { recursive: true, force: true })
@@ -312,11 +332,19 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
         }
     }
 
+    // Data files cascade: the runtime's scenario/*.json is the base, the project's
+    // data/*.json overlays it by entry id (see dataMerge.js).
     const dataSrc = path.join(projectDir, 'data')
     const dataDest = path.join(targetDir, 'scenario')
+    const runtimeData = readJsonDir(dataDest)
     if (fs.existsSync(dataSrc)) {
         fs.mkdirSync(dataDest, { recursive: true })
         fs.cpSync(dataSrc, dataDest, { recursive: true })
+        const projectData = readJsonDir(dataSrc)
+        Object.keys(projectData).forEach(fileName => {
+            const merged = mergeDataFile(fileName, runtimeData[fileName], projectData[fileName])
+            fs.writeFileSync(path.join(dataDest, fileName), JSON.stringify(merged, null, 2), 'utf8')
+        })
     }
 
     const mapsSrc = path.join(projectDir, 'maps')

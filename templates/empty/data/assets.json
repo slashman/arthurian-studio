@@ -1,0 +1,11 @@
+{
+  "assets": [
+    {
+      "key": "portraits",
+      "type": "spritesheet",
+      "url": "portraits.png",
+      "width": 20,
+      "height": 20
+    }
+  ]
+}
