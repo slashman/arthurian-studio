@@ -32,3 +32,9 @@ export type AssetDefinition = ImageAsset | SpritesheetAsset | BitmapFontAsset | 
 export interface AssetsContainer {
   assets: AssetDefinition[];
 }
+
+/**
+ * Spritesheet asset keys the game draws map tiles from: the runtime binds the map's
+ * tilesets with these names to the assets with the same keys (see loadTiledMap in the runtime).
+ */
+export const SPECIAL_TILESETS = ['terrain', 'items'];

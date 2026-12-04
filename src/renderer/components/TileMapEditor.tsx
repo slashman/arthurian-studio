@@ -5,8 +5,17 @@ import { useMapHistory } from '../hooks/useMapHistory'
 import MapLayerSidebar from './MapLayerSidebar'
 import MapView from './MapView'
 import TilesetPicker from './TilesetPicker'
+import { getMergedAsset, resolveAssetFileUrl } from './AssetPreview'
+import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
+
+const loadImage = (src: string) => new Promise<HTMLImageElement | null>(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+});
 
 interface TileMapEditorProps {
   filename: string;
@@ -143,6 +152,40 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
             }
             
             paths[ts.name] = `media:///${fullImgPath.replace(/\\/g, '/')}`;
+        }
+
+        // The runtime binds the map's "terrain" and "items" tilesets to the assets with the
+        // same keys and ignores the images the map file names, so the editor draws from them too.
+        for (const name of SPECIAL_TILESETS) {
+            const ts = json.tilesets.find((t: any) => t.name === name);
+            const asset = getMergedAsset(projectData, name);
+            if (!ts || !asset || asset.type !== 'spritesheet') continue;
+            const url = await resolveAssetFileUrl(projectData, asset.url);
+            const img = await loadImage(url);
+            if (!img) {
+                console.warn(`Could not load the "${name}" asset image: ${asset.url}`);
+                continue;
+            }
+            paths[name] = url;
+            // Keep the embedded tileset's geometry in step with the asset's image.
+            const tw = asset.width || ts.tilewidth;
+            const th = asset.height || ts.tileheight;
+            const columns = Math.floor(img.naturalWidth / tw);
+            const rows = Math.floor(img.naturalHeight / th);
+            Object.assign(ts, {
+                tilewidth: tw,
+                tileheight: th,
+                imagewidth: img.naturalWidth,
+                imageheight: img.naturalHeight,
+                columns,
+                tilecount: columns * rows
+            });
+            const nextTs = json.tilesets
+                .filter((t: any) => t.firstgid > ts.firstgid)
+                .sort((a: any, b: any) => a.firstgid - b.firstgid)[0];
+            if (nextTs && ts.firstgid + ts.tilecount > nextTs.firstgid) {
+                console.warn(`The "${name}" asset has ${ts.tilecount} tiles, which overlaps the "${nextTs.name}" tileset's gids.`);
+            }
         }
         setTilesetPaths(paths);
         setLoading(false);
@@ -578,7 +621,9 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
                 <div style={STYLES.tabContent}>
                     {rightSidebarTab === 'tilesets' ? (
                         <TilesetPicker 
-                            tilesets={tilesets}
+                            tilesets={SPECIAL_TILESETS
+                                .map(name => tilesets.find((ts: any) => ts.name === name))
+                                .filter(Boolean)}
                             tilesetPaths={tilesetPaths}
                             activeTile={activeTile}
                             onSelectTile={(tilesetName, tileId) => setActiveTile({ tilesetName, tileId })}

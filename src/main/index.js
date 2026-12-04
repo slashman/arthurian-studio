@@ -256,7 +256,8 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   }
   // Base layer from the project's runtime. Editors still edit only the project's own
   // entries; tilesets come from the merged asset list so inherited spritesheets show up.
-  const runtimeData = readJsonDir(path.join(getRuntimePath(project.runtimeCode), 'scenario'))
+  const runtimeDir = getRuntimePath(project.runtimeCode)
+  const runtimeData = readJsonDir(path.join(runtimeDir, 'scenario'))
   const runtimeAssets = runtimeData['assets.json'] ? (runtimeData['assets.json'].assets || []) : []
   const mergedAssets = mergeDataFile('assets.json', { assets: runtimeAssets }, { assets }).assets
   const tilesets = mergedAssets
@@ -286,7 +287,8 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       objectTypes,
       scenario
     },
-    runtimeData
+    runtimeData,
+    runtimeDir
   }
 })
 

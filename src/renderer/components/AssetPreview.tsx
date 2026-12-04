@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Image as ImageIcon, Layers, Type, Volume2 } from 'lucide-react'
-import { AssetDefinition } from '../types/AssetEntityTypes'
+import { AssetDefinition, AssetsContainer } from '../types/AssetEntityTypes'
+import { ProjectData } from '../types/GeneralEntityTypes'
 import { useProject } from '../ProjectContext'
 
 export const getAssetMediaUrl = (projectFilePath: string | undefined, relativePath: string | string[] | undefined): string => {
@@ -22,6 +23,39 @@ export const getAssetMediaUrl = (projectFilePath: string | undefined, relativePa
   const separator = projectDir.includes('/') ? '/' : '\\';
   const fullPath = `${projectDir}${separator}res${separator}${cleanPath}`;
   return `media:///${fullPath.replace(/\\/g, '/')}`;
+};
+
+/**
+ * The asset with this key as the game will load it: the project's own entry wins,
+ * otherwise the runtime's (the cascade base layer).
+ */
+export const getMergedAsset = (projectData: ProjectData | null | undefined, key: string): AssetDefinition | null => {
+  if (!projectData) return null;
+  const own = (projectData.data.assets || []).find(a => a.key === key);
+  if (own) return own;
+  const runtimeAssets = (projectData.runtimeData?.['assets.json'] as AssetsContainer | undefined)?.assets || [];
+  return runtimeAssets.find(a => a.key === key) || null;
+};
+
+/**
+ * media:// URL of an asset file as the built game sees it: the project's res/ is copied
+ * over the runtime's assets/, so a file in res/ wins and the runtime's is the fallback.
+ */
+export const resolveAssetFileUrl = async (projectData: ProjectData | null | undefined, relativePath: string | undefined): Promise<string> => {
+  if (!projectData || !relativePath) return '';
+  const projectUrl = getAssetMediaUrl(projectData.filePath, relativePath);
+  const toFsPath = (url: string) => url.replace(/^media:\/\/\//, '');
+  if (await window.electron.loadFile(toFsPath(projectUrl)).then(c => !!c).catch(() => false)) {
+    return projectUrl;
+  }
+  if (projectData.runtimeDir) {
+    const cleanPath = relativePath.replace(/^[./\\]+/, '').replace(/^(res|assets)[/\\]/i, '');
+    const runtimePath = `${projectData.runtimeDir}/assets/${cleanPath}`.replace(/\\/g, '/');
+    if (await window.electron.loadFile(runtimePath).then(c => !!c).catch(() => false)) {
+      return `media:///${runtimePath}`;
+    }
+  }
+  return projectUrl;
 };
 
 interface AssetPreviewProps {

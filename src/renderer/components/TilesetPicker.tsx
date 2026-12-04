@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
 interface TilesetPickerProps {
+    /** The map's special tilesets (terrain, items): the only ones the game draws in tile layers. */
     tilesets: any[];
     tilesetPaths: Record<string, string>;
     activeTile: { tilesetName: string, tileId: number } | null;
@@ -10,8 +11,14 @@ interface TilesetPickerProps {
 const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, activeTile, onSelectTile }) => {
     const [selectedTilesetIndex, setSelectedTilesetIndex] = useState(0);
 
-    const currentTileset = tilesets[selectedTilesetIndex];
-    if (!currentTileset) return null;
+    const currentTileset = tilesets[selectedTilesetIndex] || tilesets[0];
+    if (!currentTileset) {
+        return (
+            <div style={{ padding: '15px', fontSize: '0.8rem', color: '#888' }}>
+                This map has no "terrain" or "items" tileset, so there are no tiles to paint with.
+            </div>
+        );
+    }
 
     const tilesetPath = tilesetPaths[currentTileset.name];
     
@@ -23,19 +30,19 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, a
     const tiles = Array.from({ length: totalTiles }, (_, i) => i);
 
     return (
-        <div style={{ width: '300px', background: '#252526', borderLeft: '1px solid #333', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: '300px', background: '#252526', borderLeft: '1px solid #333', display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
             {/* Tabs */}
             <div style={{ display: 'flex', borderBottom: '1px solid #333', overflowX: 'auto', background: '#1e1e1e' }}>
-                {tilesets.map((ts, idx) => (
+                {tilesets.map(ts => (
                     <div 
                         key={ts.name}
-                        onClick={() => setSelectedTilesetIndex(idx)}
+                        onClick={() => setSelectedTilesetIndex(tilesets.indexOf(ts))}
                         style={{
                             padding: '10px 15px',
                             cursor: 'pointer',
                             fontSize: '0.8rem',
-                            borderBottom: selectedTilesetIndex === idx ? '2px solid #007acc' : '2px solid transparent',
-                            background: selectedTilesetIndex === idx ? '#252526' : 'transparent',
+                            borderBottom: currentTileset === ts ? '2px solid #007acc' : '2px solid transparent',
+                            background: currentTileset === ts ? '#252526' : 'transparent',
                             whiteSpace: 'nowrap'
                         }}
                     >

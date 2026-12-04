@@ -46,4 +46,6 @@ export interface ProjectData {
   };
   /** The runtime's own scenario/*.json files (the cascade base layer), keyed by file name. */
   runtimeData?: Record<string, unknown>;
+  /** Absolute path of the project's runtime folder; its assets/ holds inherited asset files. */
+  runtimeDir?: string;
 }
