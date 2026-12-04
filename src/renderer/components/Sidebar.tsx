@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Users, Palette, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Settings, FolderOpen, Layers, BookOpen, Play, FilePlus, Info } from 'lucide-react'
+import { Cat, Users, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Settings, Layers, BookOpen, Play } from 'lucide-react'
 
 
 export type menuTabId = 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info' | 'assets';
@@ -49,20 +49,20 @@ const Sidebar: React.FC<SidebarProps> = ({
             <FileText size={16} /> Scenario
           </div>
 
+          {/* Creatures Header */}
+          <div 
+            className={`sidebar-item ${activeTab === 'mobTypes' ? 'active' : ''}`}
+            onClick={() => onSelectTab('mobTypes')}
+          >
+            <Cat size={16} /> Creatures
+          </div>
+
           {/* NPCs Header */}
           <div 
             className={`sidebar-item ${activeTab === 'npcs' ? 'active' : ''}`}
             onClick={() => onSelectTab('npcs')}
           >
             <Users size={16} /> NPCs
-          </div>
-
-          {/* Creatures Header */}
-          <div 
-            className={`sidebar-item ${activeTab === 'mobTypes' ? 'active' : ''}`}
-            onClick={() => onSelectTab('mobTypes')}
-          >
-            <Users size={16} /> Creatures
           </div>
 
           {/* Items Header */}
