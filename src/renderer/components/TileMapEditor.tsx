@@ -34,17 +34,9 @@ const STYLES = {
     toolButton: (active: boolean) => ({ background: active ? '#007acc' : 'none', border: 'none', color: '#fff', padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', borderRadius: '2px' }) as React.CSSProperties,
     mainContent: { display: 'flex', flexGrow: 1, overflow: 'hidden' } as React.CSSProperties,
     sidebar: { width: '300px', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #333' } as React.CSSProperties,
-    tabContainer: { display: 'flex', background: '#1e1e1e', borderBottom: '1px solid #333' } as React.CSSProperties,
-    tab: (active: boolean) => ({ 
-        padding: '10px 15px', 
-        cursor: 'pointer', 
-        fontSize: '0.85rem',
-        borderBottom: active ? '2px solid #007acc' : '2px solid transparent',
-        background: active ? '#252526' : 'transparent',
-        flexGrow: 1,
-        textAlign: 'center' as const
-    }) as React.CSSProperties,
-    tabContent: { flexGrow: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' } as React.CSSProperties
+    layersSection: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as React.CSSProperties,
+    layersSectionCompact: { flex: '0 1 auto', maxHeight: '40%', minHeight: 0, display: 'flex', flexDirection: 'column' } as React.CSSProperties,
+    paletteSection: { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: '1px solid #333' } as React.CSSProperties
 };
 
 const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
@@ -56,7 +48,6 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
   const [error, setError] = useState<string | null>(null);
   const [visibleLayers, setVisibleLayers] = useState<Record<number, boolean>>({});
   const [activeLayerIdx, setActiveLayerIdx] = useState<number>(0);
-  const [rightSidebarTab, setRightSidebarTab] = useState<'layers' | 'tilesets'>('tilesets');
   const [activeTile, setActiveTile] = useState<{ tilesetName: string, tileId: number } | null>(null);
   const [activeTool, setActiveTool] = useState<'stamp' | 'bucket' | 'delete'>('stamp');
   const [zoom, setZoom] = useState(1);
@@ -507,6 +498,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
   if (!mapData) return null;
 
   const { width, height, tilewidth, tileheight, layers, tilesets } = mapData;
+  const isTileLayerActive = layers[activeLayerIdx]?.type === 'tilelayer';
 
   return (
     <div className="main-area" style={STYLES.container}>
@@ -603,23 +595,19 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
             />
 
             <div style={STYLES.sidebar}>
-                <div style={STYLES.tabContainer}>
-                    <div 
-                        onClick={() => setRightSidebarTab('tilesets')}
-                        style={STYLES.tab(rightSidebarTab === 'tilesets')}
-                    >
-                        Tilesets
-                    </div>
-                    <div 
-                        onClick={() => setRightSidebarTab('layers')}
-                        style={STYLES.tab(rightSidebarTab === 'layers')}
-                    >
-                        Layers
-                    </div>
+                <div style={isTileLayerActive ? STYLES.layersSectionCompact : STYLES.layersSection}>
+                    <MapLayerSidebar 
+                        layers={layers}
+                        visibleLayers={visibleLayers}
+                        activeLayerIdx={activeLayerIdx}
+                        onToggleLayer={toggleLayer}
+                        onSelectLayer={setActiveLayerIdx}
+                    />
                 </div>
 
-                <div style={STYLES.tabContent}>
-                    {rightSidebarTab === 'tilesets' ? (
+                {/* Tiles are only painted on tile layers, so the palette shows only for one. */}
+                {isTileLayerActive && (
+                    <div style={STYLES.paletteSection}>
                         <TilesetPicker 
                             tilesets={SPECIAL_TILESETS
                                 .map(name => tilesets.find((ts: any) => ts.name === name))
@@ -628,16 +616,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
                             activeTile={activeTile}
                             onSelectTile={(tilesetName, tileId) => setActiveTile({ tilesetName, tileId })}
                         />
-                    ) : (
-                        <MapLayerSidebar 
-                            layers={layers}
-                            visibleLayers={visibleLayers}
-                            activeLayerIdx={activeLayerIdx}
-                            onToggleLayer={toggleLayer}
-                            onSelectLayer={setActiveLayerIdx}
-                        />
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
         </div>
 

@@ -30,7 +30,7 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, a
     const tiles = Array.from({ length: totalTiles }, (_, i) => i);
 
     return (
-        <div style={{ width: '300px', background: '#252526', borderLeft: '1px solid #333', display: 'flex', flexDirection: 'column', flexGrow: 1, overflow: 'hidden' }}>
+        <div style={{ width: '100%', background: '#252526', display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
             {/* Tabs */}
             <div style={{ display: 'flex', borderBottom: '1px solid #333', overflowX: 'auto', background: '#1e1e1e' }}>
                 {tilesets.map(ts => (

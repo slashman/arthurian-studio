@@ -31,9 +31,9 @@ const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers
     const sortedFloors = Object.keys(groups).map(Number).sort((a, b) => b - a);
 
     return (
-        <div style={{ width: '100%', height: '100%', background: '#252526', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ width: '100%', flex: '1 1 auto', minHeight: 0, background: '#252526', display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: '10px', borderBottom: '1px solid #333', fontWeight: 'bold', fontSize: '0.9rem', background: '#333' }}>Layers</div>
-            <div style={{ flexGrow: 1, overflowY: 'auto', padding: '10px' }}>
+            <div style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', padding: '10px' }}>
                 {sortedFloors.map(floor => (
                     <div key={floor} style={{ marginBottom: '10px' }}>
                         <div 
