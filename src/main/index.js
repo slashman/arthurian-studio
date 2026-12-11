@@ -175,6 +175,19 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
 
         fs.cpSync(templateSrc, projectDir, { recursive: true })
 
+        // The template's own res/ only has the files it overrides; fill in the rest of the
+        // runtime's assets.json entries so the project is self-contained for editing.
+        const runtimeSrc = getRuntimePath(runtimeCode)
+        const runtimeAssetsJsonPath = path.join(runtimeSrc, 'scenario', 'assets.json')
+        if (fs.existsSync(runtimeAssetsJsonPath)) {
+            try {
+                const runtimeAssets = JSON.parse(fs.readFileSync(runtimeAssetsJsonPath, 'utf8')).assets || []
+                copyAssetFiles(runtimeAssets, path.join(runtimeSrc, 'assets'), path.join(projectDir, 'res'))
+            } catch (e) {
+                console.error('Error copying runtime assets into project:', e)
+            }
+        }
+
         const oldProjPath = path.join(projectDir, 'project.arthurian')
         const newProjPath = path.join(projectDir, `${name}.arthurian`)
         
@@ -287,8 +300,7 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       objectTypes,
       scenario
     },
-    runtimeData,
-    runtimeDir
+    runtimeData
   }
 })
 
@@ -305,6 +317,30 @@ ipcMain.handle('load-file', async (event, filePath) => {
         return null
     }
 })
+
+/**
+ * Copies the files backing a list of asset entries from srcDir into destDir, preserving
+ * the entries' relative paths. Skips files that already exist at the destination (so a
+ * template's own res/ files win) and entries whose file isn't present in srcDir.
+ */
+function copyAssetFiles(assets, srcDir, destDir) {
+    const urls = []
+    assets.forEach(asset => {
+        if (asset.url) urls.push(...(Array.isArray(asset.url) ? asset.url : [asset.url]))
+        if (asset.textureUrl) urls.push(asset.textureUrl)
+        if (asset.atlasUrl) urls.push(asset.atlasUrl)
+    })
+    urls.forEach(url => {
+        if (typeof url !== 'string' || !url) return
+        const cleanPath = url.replace(/^[./\\]+/, '').replace(/^(res|assets)[/\\]/i, '')
+        const destPath = path.join(destDir, cleanPath)
+        if (fs.existsSync(destPath)) return
+        const srcPath = path.join(srcDir, cleanPath)
+        if (!fs.existsSync(srcPath)) return
+        fs.mkdirSync(path.dirname(destPath), { recursive: true })
+        fs.copyFileSync(srcPath, destPath)
+    })
+}
 
 /** Absolute path of a runtime's folder, by code; falls back to oax6-nightly. */
 function getRuntimePath(runtimeCode) {

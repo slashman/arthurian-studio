@@ -37,27 +37,6 @@ export const getMergedAsset = (projectData: ProjectData | null | undefined, key:
   return runtimeAssets.find(a => a.key === key) || null;
 };
 
-/**
- * media:// URL of an asset file as the built game sees it: the project's res/ is copied
- * over the runtime's assets/, so a file in res/ wins and the runtime's is the fallback.
- */
-export const resolveAssetFileUrl = async (projectData: ProjectData | null | undefined, relativePath: string | undefined): Promise<string> => {
-  if (!projectData || !relativePath) return '';
-  const projectUrl = getAssetMediaUrl(projectData.filePath, relativePath);
-  const toFsPath = (url: string) => url.replace(/^media:\/\/\//, '');
-  if (await window.electron.loadFile(toFsPath(projectUrl)).then(c => !!c).catch(() => false)) {
-    return projectUrl;
-  }
-  if (projectData.runtimeDir) {
-    const cleanPath = relativePath.replace(/^[./\\]+/, '').replace(/^(res|assets)[/\\]/i, '');
-    const runtimePath = `${projectData.runtimeDir}/assets/${cleanPath}`.replace(/\\/g, '/');
-    if (await window.electron.loadFile(runtimePath).then(c => !!c).catch(() => false)) {
-      return `media:///${runtimePath}`;
-    }
-  }
-  return projectUrl;
-};
-
 interface AssetPreviewProps {
   asset: AssetDefinition;
   size?: number;

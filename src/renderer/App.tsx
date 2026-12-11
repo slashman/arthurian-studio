@@ -17,7 +17,6 @@ import EditCutsceneModal from './components/EditCutsceneModal'
 import EditWorld from './components/EditWorld'
 import EditWorldConfig from './components/EditWorldConfig'
 import EditTilesets from './components/EditTilesets'
-import EditTilesetModal from './components/EditTilesetModal'
 import EditAssets from './components/EditAssets'
 import EditAssetModal from './components/EditAssetModal'
 import EditProjectInfo from './components/EditProjectInfo'
@@ -134,7 +133,6 @@ function App() {
     else if (activeTab === 'assets') targetFileRelative = project.assetsFile || 'data/assets.json';
     else if (activeTab === 'items') targetFileRelative = project.itemsFile;
     else if (activeTab === 'npcs') targetFileRelative = project.npcsFile;
-    else if (activeTab === 'tilesets') targetFileRelative = project.tilesetsFile || 'data/tilesets.json';
     else if (activeTab === 'objectTypes') targetFileRelative = project.objectTypesFile || 'data/objectTypes.json';
     else if (activeTab === 'scenario' || activeTab === 'cutscenes' || activeTab === 'world-config' || activeTab === 'world-maps') targetFileRelative = project.scenarioFile || 'data/scenario.json';
 
@@ -161,6 +159,23 @@ function App() {
     setEditingSubtype(subtype || null)
   }
 
+  // Tilesets are a derived view over spritesheet assets, so "editing" one means editing
+  // its backing asset entry: the project's own override if it has one, otherwise a new
+  // override seeded from the runtime's definition.
+  const handleEditTilesetAsset = (tilesetId: string) => {
+    if (!projectData) return;
+    const ownAssets = projectData.data.assets || [];
+    const ownIndex = ownAssets.findIndex(a => a.key === tilesetId);
+    setActiveTab('assets');
+    if (ownIndex >= 0) {
+        handleEditItem(ownAssets[ownIndex], ownIndex);
+    } else {
+        const runtimeAssets = (projectData.runtimeData?.['assets.json'] as any)?.assets || [];
+        const inherited = runtimeAssets.find((a: any) => a.key === tilesetId);
+        handleAddItem(undefined, inherited ? { ...inherited } : { type: 'spritesheet', key: tilesetId, url: '', width: 16, height: 16 });
+    }
+  }
+
   const handleOpenMapEditor = (filename: string) => {
     setSelectedMap(filename);
     setActiveTab('map-editor');
@@ -185,10 +200,6 @@ function App() {
       const currentList = [...newData.data.objectTypes];
       currentList.splice(index, 1);
       newData.data.objectTypes = currentList;
-    } else if (activeTab === 'tilesets') {
-      const currentList = [...newData.data.tilesets];
-      currentList.splice(index, 1);
-      newData.data.tilesets = currentList;
     } else if (activeTab === 'assets') {
       const currentList = [...(newData.data.assets || [])];
       currentList.splice(index, 1);
@@ -261,14 +272,6 @@ function App() {
             currentList.push(editingItem)
         }
         newData.data.objectTypes = currentList;
-    } else if (activeTab === 'tilesets') {
-        const currentList = [...newData.data.tilesets];
-        if (editIndex >= 0) {
-            currentList[editIndex] = editingItem
-        } else {
-            currentList.push(editingItem)
-        }
-        newData.data.tilesets = currentList;
     } else if (activeTab === 'assets') {
         const currentList = [...(newData.data.assets || [])];
         if (editIndex >= 0) {
@@ -419,12 +422,9 @@ function App() {
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'tilesets' ? (
-          <EditTilesets 
+          <EditTilesets
             items={projectData.data.tilesets}
-            onAddItem={() => handleAddItem()}
-            onSave={handleSave}
-            onEditItem={handleEditItem}
-            onDeleteItem={handleDeleteItem}
+            onEditAsset={handleEditTilesetAsset}
           />
       ) : activeTab === 'assets' ? (
           <EditAssets 
@@ -513,16 +513,6 @@ function App() {
           editIndex={editIndex}
           tileset={projectData.data.tilesets[selectedTilesetIndex].id}
           onCancel={() => { setEditingItem(null); setEditingSubtype(null); }}
-          onConfirm={saveEdit}
-          onUpdateItem={setEditingItem}
-        />
-      )}
-
-      {editingItem && activeTab === 'tilesets' && (
-        <EditTilesetModal 
-          editingItem={editingItem}
-          editIndex={editIndex}
-          onCancel={() => setEditingItem(null)}
           onConfirm={saveEdit}
           onUpdateItem={setEditingItem}
         />

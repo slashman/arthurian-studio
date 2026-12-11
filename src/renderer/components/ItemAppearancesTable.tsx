@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Trash2 } from 'lucide-react'
 import { ItemAppearance } from '../types/AppearanceEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
+import { getAssetMediaUrl } from './AssetPreview'
 import { useProject } from '../ProjectContext'
 
 interface ItemAppearancesTableProps {
@@ -31,13 +32,11 @@ const ItemAppearancesTable: React.FC<ItemAppearancesTableProps> = ({
     const tileWidth = tilesetDef?.tileWidth || projectData.project.tileWidth || 16;
     const tileHeight = tilesetDef?.tileHeight || projectData.project.tileHeight || 16;
 
-    const lastSlash = Math.max(projectData.filePath.lastIndexOf('/'), projectData.filePath.lastIndexOf('\\'));
-    const projectDir = projectData.filePath.substring(0, lastSlash);
     const imgPathRelative = tilesetDef?.file || '';
-    
     if (!imgPathRelative) return;
 
-    const mediaUrl = `media:///${(projectDir + (projectDir.includes('/') ? '/' : '\\') + imgPathRelative).replace(/\\/g, '/')}`;
+    const mediaUrl = getAssetMediaUrl(projectData.filePath, imgPathRelative);
+    if (!mediaUrl) return;
 
     const img = new Image();
     img.src = mediaUrl;
