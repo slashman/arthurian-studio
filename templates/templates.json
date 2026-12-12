@@ -4,13 +4,17 @@
       "name": "Law of Virtue (demo)",
       "directory": "lawOfVirtue",
       "code": "lawOfVirtue",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "runtimeCode": "oax6-nightly",
+      "runtimeVersion": "1.0.0"
     },
     {
       "name": "Empty",
       "directory": "empty",
       "code": "empty",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "runtimeCode": "oax6-nightly",
+      "runtimeVersion": "1.0.0"
     }
   ]
 }

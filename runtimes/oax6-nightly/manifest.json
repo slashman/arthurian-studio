@@ -1,0 +1,23 @@
+{
+  "requiredAssets": [
+    { "key": "dialogBack", "type": "image" },
+    { "key": "title", "type": "image" },
+    { "key": "bookBack", "type": "image" },
+    { "key": "messageBack", "type": "image" },
+    { "key": "uiVariants", "type": "image" },
+    { "key": "mobDescription", "type": "image" },
+    { "key": "white", "type": "image" },
+    { "key": "mobs", "type": "spritesheet" },
+    { "key": "items", "type": "spritesheet" },
+    { "key": "terrain", "type": "spritesheet" },
+    { "key": "celestialBodies", "type": "spritesheet" },
+    { "key": "ui", "type": "spritesheet" },
+    { "key": "pixeled", "type": "bitmapFont" },
+    { "key": "containerMedium", "type": "image" },
+    { "key": "mobContainer", "type": "image" },
+    { "key": "backpackContainer", "type": "image" },
+    { "key": "gravestone", "type": "image" },
+    { "key": "grayFont", "type": "bitmapFont" },
+    { "key": "dark", "type": "bitmapFont" }
+  ]
+}

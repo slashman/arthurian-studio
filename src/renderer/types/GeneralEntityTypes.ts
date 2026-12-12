@@ -44,6 +44,4 @@ export interface ProjectData {
     tilesets: TilesetDefinition[];
     assets: AssetDefinition[];
   };
-  /** The runtime's own scenario/*.json files (the cascade base layer), keyed by file name. */
-  runtimeData?: Record<string, unknown>;
 }

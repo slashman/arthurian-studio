@@ -6,7 +6,7 @@ const { spawn } = require('child_process')
 import { getFreePort, startStaticServer, stopStaticServer } from './staticServer'
 import { createMenu } from './menu'
 import { findNodeExecutable } from './findNodeExecutable'
-import { mergeDataFile, readJsonDir } from './dataMerge'
+import { mergeDataFile, readJsonIfExists } from './dataMerge'
 
 /**
  * Resolves the path to an asset (runtime, template, or dependency).
@@ -173,20 +173,11 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
         const templateSrc = getAssetPath(`templates/${templateDir}`)
         if (!fs.existsSync(templateSrc)) throw new Error(`Template not found: ${templateSrc}`)
 
-        fs.cpSync(templateSrc, projectDir, { recursive: true })
+        // Templates declare every asset they need themselves; warn (but don't block) when
+        // the chosen runtime doesn't match what the template was built for.
+        const warnings = checkTemplateRuntimeCompatibility(template, runtime, templateSrc, runtimeCode)
 
-        // The template's own res/ only has the files it overrides; fill in the rest of the
-        // runtime's assets.json entries so the project is self-contained for editing.
-        const runtimeSrc = getRuntimePath(runtimeCode)
-        const runtimeAssetsJsonPath = path.join(runtimeSrc, 'scenario', 'assets.json')
-        if (fs.existsSync(runtimeAssetsJsonPath)) {
-            try {
-                const runtimeAssets = JSON.parse(fs.readFileSync(runtimeAssetsJsonPath, 'utf8')).assets || []
-                copyAssetFiles(runtimeAssets, path.join(runtimeSrc, 'assets'), path.join(projectDir, 'res'))
-            } catch (e) {
-                console.error('Error copying runtime assets into project:', e)
-            }
-        }
+        fs.cpSync(templateSrc, projectDir, { recursive: true })
 
         const oldProjPath = path.join(projectDir, 'project.arthurian')
         const newProjPath = path.join(projectDir, `${name}.arthurian`)
@@ -206,7 +197,7 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
         }
 
         addRecentProject(newProjPath)
-        return newProjPath
+        return { path: newProjPath, warnings }
     } catch (e) {
         throw e
     }
@@ -267,13 +258,9 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       assets = []
     }
   }
-  // Base layer from the project's runtime. Editors still edit only the project's own
-  // entries; tilesets come from the merged asset list so inherited spritesheets show up.
-  const runtimeDir = getRuntimePath(project.runtimeCode)
-  const runtimeData = readJsonDir(path.join(runtimeDir, 'scenario'))
-  const runtimeAssets = runtimeData['assets.json'] ? (runtimeData['assets.json'].assets || []) : []
-  const mergedAssets = mergeDataFile('assets.json', { assets: runtimeAssets }, { assets }).assets
-  const tilesets = mergedAssets
+  // Tilesets are purely a view over the project's own spritesheet assets: editors should
+  // only ever work with what the project itself defines, not what the runtime inherits in.
+  const tilesets = assets
     .filter(a => a.type === 'spritesheet')
     .map(a => ({
       id: a.key,
@@ -285,7 +272,9 @@ ipcMain.handle('open-project', async (event, externalPath) => {
   const projectScenario = fs.existsSync(scenarioPath) ? JSON.parse(fs.readFileSync(scenarioPath, 'utf8')) : undefined
   // scenario.json is a single settings object: the editor works on it with the runtime's
   // defaults filled in, so a partial project file still has every field the UI expects.
-  const scenario = projectScenario ? mergeDataFile('scenario.json', runtimeData['scenario.json'], projectScenario) : null
+  const runtimeDir = getRuntimePath(project.runtimeCode)
+  const runtimeScenario = readJsonIfExists(path.join(runtimeDir, 'scenario', 'scenario.json'))
+  const scenario = projectScenario ? mergeDataFile(runtimeScenario, projectScenario) : null
 
   return {
     filePath,
@@ -299,8 +288,7 @@ ipcMain.handle('open-project', async (event, externalPath) => {
       assets,
       objectTypes,
       scenario
-    },
-    runtimeData
+    }
   }
 })
 
@@ -319,27 +307,38 @@ ipcMain.handle('load-file', async (event, filePath) => {
 })
 
 /**
- * Copies the files backing a list of asset entries from srcDir into destDir, preserving
- * the entries' relative paths. Skips files that already exist at the destination (so a
- * template's own res/ files win) and entries whose file isn't present in srcDir.
+ * Warns (doesn't block) when a template's declared target runtime doesn't match the one
+ * it's being paired with, or when the template's own assets.json is missing an asset key
+ * or has the wrong type for one the runtime's manifest says it needs to run.
  */
-function copyAssetFiles(assets, srcDir, destDir) {
-    const urls = []
-    assets.forEach(asset => {
-        if (asset.url) urls.push(...(Array.isArray(asset.url) ? asset.url : [asset.url]))
-        if (asset.textureUrl) urls.push(asset.textureUrl)
-        if (asset.atlasUrl) urls.push(asset.atlasUrl)
+function checkTemplateRuntimeCompatibility(template, runtime, templateSrc, runtimeCode) {
+    const warnings = []
+    if (template?.runtimeCode && template.runtimeCode !== runtimeCode) {
+        warnings.push(`This template was built for runtime "${template.runtimeCode}", not "${runtimeCode}".`)
+    } else if (template?.runtimeVersion && runtime?.version && template.runtimeVersion !== runtime.version) {
+        warnings.push(`This template was built for runtime version ${template.runtimeVersion}, but "${runtimeCode}" is at version ${runtime.version}.`)
+    }
+
+    const runtimeSrc = getRuntimePath(runtimeCode)
+    const manifestPath = path.join(runtimeSrc, 'manifest.json')
+    if (!fs.existsSync(manifestPath)) return warnings
+
+    const requiredAssets = JSON.parse(fs.readFileSync(manifestPath, 'utf8')).requiredAssets || []
+    const templateAssetsPath = path.join(templateSrc, 'data', 'assets.json')
+    const templateAssets = fs.existsSync(templateAssetsPath)
+        ? (JSON.parse(fs.readFileSync(templateAssetsPath, 'utf8')).assets || [])
+        : []
+    const byKey = new Map(templateAssets.map(a => [a.key, a]))
+
+    requiredAssets.forEach(({ key, type }) => {
+        const found = byKey.get(key)
+        if (!found) {
+            warnings.push(`Missing required asset "${key}" (${type}) that runtime "${runtimeCode}" needs.`)
+        } else if (found.type !== type) {
+            warnings.push(`Asset "${key}" is declared as "${found.type}" but runtime "${runtimeCode}" expects "${type}".`)
+        }
     })
-    urls.forEach(url => {
-        if (typeof url !== 'string' || !url) return
-        const cleanPath = url.replace(/^[./\\]+/, '').replace(/^(res|assets)[/\\]/i, '')
-        const destPath = path.join(destDir, cleanPath)
-        if (fs.existsSync(destPath)) return
-        const srcPath = path.join(srcDir, cleanPath)
-        if (!fs.existsSync(srcPath)) return
-        fs.mkdirSync(path.dirname(destPath), { recursive: true })
-        fs.copyFileSync(srcPath, destPath)
-    })
+    return warnings
 }
 
 /** Absolute path of a runtime's folder, by code; falls back to oax6-nightly. */
@@ -370,19 +369,21 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
         }
     }
 
-    // Data files cascade: the runtime's scenario/*.json is the base, the project's
-    // data/*.json overlays it by entry id (see dataMerge.js).
+    // scenario.json is the only file the runtime provides a real base layer for (default
+    // config, starting state); everything else in a project's data/ is its own content
+    // and is copied over as-is (see dataMerge.js).
     const dataSrc = path.join(projectDir, 'data')
     const dataDest = path.join(targetDir, 'scenario')
-    const runtimeData = readJsonDir(dataDest)
+    const runtimeScenario = readJsonIfExists(path.join(dataDest, 'scenario.json'))
     if (fs.existsSync(dataSrc)) {
         fs.mkdirSync(dataDest, { recursive: true })
         fs.cpSync(dataSrc, dataDest, { recursive: true })
-        const projectData = readJsonDir(dataSrc)
-        Object.keys(projectData).forEach(fileName => {
-            const merged = mergeDataFile(fileName, runtimeData[fileName], projectData[fileName])
-            fs.writeFileSync(path.join(dataDest, fileName), JSON.stringify(merged, null, 2), 'utf8')
-        })
+        const projectScenarioPath = path.join(dataSrc, 'scenario.json')
+        const projectScenario = readJsonIfExists(projectScenarioPath)
+        if (projectScenario !== undefined) {
+            const merged = mergeDataFile(runtimeScenario, projectScenario)
+            fs.writeFileSync(path.join(dataDest, 'scenario.json'), JSON.stringify(merged, null, 2), 'utf8')
+        }
     }
 
     const mapsSrc = path.join(projectDir, 'maps')

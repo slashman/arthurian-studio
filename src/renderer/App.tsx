@@ -160,20 +160,15 @@ function App() {
   }
 
   // Tilesets are a derived view over spritesheet assets, so "editing" one means editing
-  // its backing asset entry: the project's own override if it has one, otherwise a new
-  // override seeded from the runtime's definition.
+  // its backing asset entry. Tilesets are always derived from the project's own assets,
+  // so the entry is guaranteed to be there.
   const handleEditTilesetAsset = (tilesetId: string) => {
     if (!projectData) return;
     const ownAssets = projectData.data.assets || [];
     const ownIndex = ownAssets.findIndex(a => a.key === tilesetId);
+    if (ownIndex < 0) return;
     setActiveTab('assets');
-    if (ownIndex >= 0) {
-        handleEditItem(ownAssets[ownIndex], ownIndex);
-    } else {
-        const runtimeAssets = (projectData.runtimeData?.['assets.json'] as any)?.assets || [];
-        const inherited = runtimeAssets.find((a: any) => a.key === tilesetId);
-        handleAddItem(undefined, inherited ? { ...inherited } : { type: 'spritesheet', key: tilesetId, url: '', width: 16, height: 16 });
-    }
+    handleEditItem(ownAssets[ownIndex], ownIndex);
   }
 
   const handleOpenMapEditor = (filename: string) => {

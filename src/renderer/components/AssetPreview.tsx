@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Image as ImageIcon, Layers, Type, Volume2 } from 'lucide-react'
-import { AssetDefinition, AssetsContainer } from '../types/AssetEntityTypes'
+import { AssetDefinition } from '../types/AssetEntityTypes'
 import { ProjectData } from '../types/GeneralEntityTypes'
 import { useProject } from '../ProjectContext'
 
@@ -25,16 +25,10 @@ export const getAssetMediaUrl = (projectFilePath: string | undefined, relativePa
   return `media:///${fullPath.replace(/\\/g, '/')}`;
 };
 
-/**
- * The asset with this key as the game will load it: the project's own entry wins,
- * otherwise the runtime's (the cascade base layer).
- */
-export const getMergedAsset = (projectData: ProjectData | null | undefined, key: string): AssetDefinition | null => {
+/** The project's asset entry with this key, if any. */
+export const getAssetByKey = (projectData: ProjectData | null | undefined, key: string): AssetDefinition | null => {
   if (!projectData) return null;
-  const own = (projectData.data.assets || []).find(a => a.key === key);
-  if (own) return own;
-  const runtimeAssets = (projectData.runtimeData?.['assets.json'] as AssetsContainer | undefined)?.assets || [];
-  return runtimeAssets.find(a => a.key === key) || null;
+  return (projectData.data.assets || []).find(a => a.key === key) || null;
 };
 
 interface AssetPreviewProps {

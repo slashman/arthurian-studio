@@ -48,10 +48,12 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
   const handleCreateProject = async () => {
     if (!selectedTemplate || !selectedRuntime) return;
     try {
-        const newProjPath = await window.electron.createProject(projectName, selectedTemplate, selectedRuntime);
-        if (newProjPath) {
-            onOpen(newProjPath);
+        const result = await window.electron.createProject(projectName, selectedTemplate, selectedRuntime);
+        if (!result) return;
+        if (result.warnings.length > 0) {
+            alert(`Created with warnings:\n\n${result.warnings.join('\n')}`);
         }
+        onOpen(result.path);
     } catch (e) {
         alert(`Failed to create project: ${e instanceof Error ? e.message : String(e)}`);
     }

@@ -5,7 +5,7 @@ import { useMapHistory } from '../hooks/useMapHistory'
 import MapLayerSidebar from './MapLayerSidebar'
 import MapView from './MapView'
 import TilesetPicker from './TilesetPicker'
-import { getAssetMediaUrl, getMergedAsset } from './AssetPreview'
+import { getAssetByKey, getAssetMediaUrl } from './AssetPreview'
 import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
@@ -149,7 +149,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
         // same keys and ignores the images the map file names, so the editor draws from them too.
         for (const name of SPECIAL_TILESETS) {
             const ts = json.tilesets.find((t: any) => t.name === name);
-            const asset = getMergedAsset(projectData, name);
+            const asset = getAssetByKey(projectData, name);
             if (!ts || !asset || asset.type !== 'spritesheet') continue;
             const url = getAssetMediaUrl(projectData!.filePath, asset.url);
             const img = await loadImage(url);

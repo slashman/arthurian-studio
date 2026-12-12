@@ -11,6 +11,7 @@
     { "key": "white", "type": "image", "url": "white.png" },
     { "key": "player", "type": "spritesheet", "url": "player.png", "width": 16, "height": 16 },
     { "key": "mobs", "type": "spritesheet", "url": "mobs.png", "width": 16, "height": 16 },
+    { "key": "monsters", "type": "spritesheet", "url": "monsters.png", "width": 16, "height": 16 },
     { "key": "items", "type": "spritesheet", "url": "items.png", "width": 16, "height": 16 },
     { "key": "terrain", "type": "spritesheet", "url": "terrain.png", "width": 16, "height": 16 },
     { "key": "celestialBodies", "type": "spritesheet", "url": "celestialBodies.png", "width": 32, "height": 32 },
@@ -25,6 +26,7 @@
     { "key": "grayFont", "type": "bitmapFont", "textureUrl": "grayFont.png", "atlasUrl": "font.fnt" },
     { "key": "dark", "type": "bitmapFont", "textureUrl": "darkFont.png", "atlasUrl": "font.fnt" },
     { "key": "notes-lute", "type": "audio", "url": ["lute.ogg"] },
-    { "key": "notes-harpsichord", "type": "audio", "url": ["harpsichord.ogg"] }
+    { "key": "notes-harpsichord", "type": "audio", "url": ["harpsichord.ogg"] },
+    { "key": "notes", "type": "audio", "url": ["keys.mp3"] }
   ]
 }
