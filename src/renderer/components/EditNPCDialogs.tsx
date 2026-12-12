@@ -1,6 +1,7 @@
 import React from 'react'
 import { DialogFragment, DialogVariant, DialogLines, DialogLine, DialogObject, DialogCondition } from '../types/NPCEntityTypes'
 import { Plus, Trash2, ChevronDown, ChevronRight, Settings } from 'lucide-react'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditNPCDialogsProps {
   dialog: DialogFragment[];
@@ -203,6 +204,7 @@ const DialogConditionEditor: React.FC<{
 };
 
 const EditNPCDialogs: React.FC<EditNPCDialogsProps> = ({ dialog, onUpdateDialog }) => {
+  const confirm = useConfirm();
   const [expandedFragments, setExpandedFragments] = React.useState<Record<number, boolean>>({});
 
   const toggleFragment = (idx: number) => {
@@ -215,8 +217,8 @@ const EditNPCDialogs: React.FC<EditNPCDialogsProps> = ({ dialog, onUpdateDialog 
     setExpandedFragments(prev => ({ ...prev, [dialog.length]: true }));
   };
 
-  const removeDialogFragment = (index: number) => {
-    if (!confirm('Delete this dialog fragment?')) return;
+  const removeDialogFragment = async (index: number) => {
+    if (!await confirm('Delete this dialog fragment?')) return;
     const newDialog = (dialog || []).filter((_, i) => i !== index);
     onUpdateDialog(newDialog);
   };

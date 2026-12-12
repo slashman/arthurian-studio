@@ -24,11 +24,13 @@ import Quickstart from './components/Quickstart'
 import ProjectLoader from './components/ProjectLoader'
 import TileMapEditor from './components/TileMapEditor'
 import { useProject } from './ProjectContext'
+import { useAlert } from './AlertContext'
 import { ProjectData } from './types/GeneralEntityTypes'
 
 
 function App() {
   const { projectData, setProjectData } = useProject();
+  const showAlert = useAlert();
   const [activeTab, setActiveTab] = useState<menuTabId>('quickstart')
   const [selectedTilesetIndex, setSelectedTilesetIndex] = useState<number | null>(null)
   const [selectedMap, setSelectedMap] = useState<string | null>(null)
@@ -90,7 +92,7 @@ function App() {
         await window.electron.runProject(projectDir, projectData.project.runtimeCode);
     } catch (e) {
         console.error('Run project error:', e);
-        alert(`Failed to run project: ${e instanceof Error ? e.message : String(e)}`);
+        showAlert(`Failed to run project: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -104,11 +106,11 @@ function App() {
     try {
         const resultPath = await window.electron.buildProject(projectDir, projectData.project.runtimeCode, projectName);
         if (resultPath) {
-            alert(`Project built successfully at:\n${resultPath}`);
+            showAlert(`Project built successfully at:\n${resultPath}`);
         }
     } catch (e) {
         console.error('Build project error:', e);
-        alert(`Failed to build project: ${e instanceof Error ? e.message : String(e)}`);
+        showAlert(`Failed to build project: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
         setBuildStatus(null);
     }
@@ -119,7 +121,7 @@ function App() {
 
     if (activeTab === 'project-info') {
         await window.electron.saveData(projectData.filePath, projectData.project)
-        alert('Project configuration saved!')
+        showAlert('Project configuration saved!')
         return
     }
 
@@ -144,7 +146,7 @@ function App() {
         ? { assets: projectData.data.assets || [] }
         : projectData.data[activeTab as keyof typeof projectData.data];
     await window.electron.saveData(fullPath, dataToSave)
-    alert('Saved!')
+    showAlert('Saved!')
   }
 
   const handleEditItem = (item: any, index: number, subtype?: 'mobs' | 'items') => {

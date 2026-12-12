@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Save, Plus, Trash2 } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 import NPCPickerModal from './NPCPickerModal'
+import { useAlert } from '../AlertContext'
 
 interface EditScenarioProps {
   scenario: Scenario;
@@ -9,11 +10,12 @@ interface EditScenarioProps {
   onUpdateScenario: (updated: Scenario) => void;
 }
 
-const EditScenario: React.FC<EditScenarioProps> = ({ 
-  scenario, 
-  onSave, 
-  onUpdateScenario 
+const EditScenario: React.FC<EditScenarioProps> = ({
+  scenario,
+  onSave,
+  onUpdateScenario
 }) => {
+  const showAlert = useAlert();
   const [showNPCPicker, setShowNPCPicker] = useState(false);
 
   if (!scenario) {
@@ -56,7 +58,7 @@ const EditScenario: React.FC<EditScenarioProps> = ({
 
   const addPartyMember = (id: string) => {
     if (scenario.startingState.party.find(pm => pm.id === id)) {
-        alert('This NPC is already in the party.');
+        showAlert('This NPC is already in the party.');
         return;
     }
     updateStartingState('party', [...scenario.startingState.party, { id }]);

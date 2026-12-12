@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { Save, Trash2, Map as MapIcon, FilePlus } from 'lucide-react'
 import { ScenarioMap } from '../types/ScenarioEntityTypes'
 import { useProject } from '../ProjectContext'
+import { useAlert } from '../AlertContext'
+import { useConfirm } from '../ConfirmContext'
 import CreateMapModal from './CreateMapModal'
 import mapStructure from '../mapStructure.json'
 
@@ -42,6 +44,8 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
   onOpenEditor
 }) => {
   const { projectData } = useProject();
+  const showAlert = useAlert();
+  const confirm = useConfirm();
   const [mapFiles, setMapFiles] = useState<string[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -93,7 +97,7 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
 
   const handleSave = () => {
     if (!editingChunk.filename) {
-      alert('Please select a map file.');
+      showAlert('Please select a map file.');
       return;
     }
     onConfirm(editingChunk);
@@ -177,16 +181,16 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
             setEditingChunk(prev => ({ ...prev, filename: filename }));
             setShowCreateModal(false);
         } else {
-            alert('Failed to create new map file.');
+            showAlert('Failed to create new map file.');
         }
     } catch (e) {
         console.error('Error creating new map:', e);
-        alert(`Error creating new map: ${e instanceof Error ? e.message : String(e)}`);
+        showAlert(`Error creating new map: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 
-  const handleDelete = () => {
-    if (confirm(`Are you sure you want to delete map chunk "${editingChunk.name}"?`)) {
+  const handleDelete = async () => {
+    if (await confirm(`Are you sure you want to delete map chunk "${editingChunk.name}"?`)) {
       onConfirm(null);
     }
   };

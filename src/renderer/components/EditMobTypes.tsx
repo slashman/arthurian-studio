@@ -3,6 +3,7 @@ import { Plus, Save, Trash2 } from 'lucide-react'
 import { MobType } from '../types/MobEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { useProject } from '../ProjectContext'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditMobTypesProps {
   items: MobType[];
@@ -20,6 +21,7 @@ const EditMobTypes: React.FC<EditMobTypesProps> = ({
   onDeleteItem
 }) => {
   const { projectData } = useProject();
+  const confirm = useConfirm();
 
   if (!projectData) return null;
 
@@ -80,9 +82,9 @@ const EditMobTypes: React.FC<EditMobTypesProps> = ({
                 <td>
                   <button 
                     className="delete-btn"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      if (confirm(`Are you sure you want to delete ${item.name || item.id}?`)) {
+                      if (await confirm(`Are you sure you want to delete ${item.name || item.id}?`)) {
                         onDeleteItem(index);
                       }
                     }}

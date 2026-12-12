@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Eye, EyeOff, Edit3, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { useConfirm } from '../ConfirmContext'
 
 interface MapLayerSidebarProps {
     layers: any[];
@@ -12,6 +13,7 @@ interface MapLayerSidebarProps {
 }
 
 const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers, activeLayerIdx, onToggleLayer, onSelectLayer, onAddFloor, onDeleteFloor }) => {
+    const confirm = useConfirm();
     const [expandedFloors, setExpandedFloors] = useState<Record<number, boolean>>({ 1: true, 2: true });
 
     const getFloor = (name: string) => {
@@ -66,9 +68,9 @@ const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers
                             <span style={{ flexGrow: 1 }}>Floor {floor}</span>
                             {floorPos === 0 && sortedFloors.length > 1 && (
                                 <button
-                                    onClick={(e) => {
+                                    onClick={async (e) => {
                                         e.stopPropagation();
-                                        if (confirm(`Delete Floor ${floor} and all its layers? This cannot be undone after saving.`)) {
+                                        if (await confirm(`Delete Floor ${floor} and all its layers? This cannot be undone after saving.`)) {
                                             onDeleteFloor(floor);
                                         }
                                     }}

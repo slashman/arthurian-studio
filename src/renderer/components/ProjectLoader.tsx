@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { FolderOpen, FilePlus, ChevronRight } from 'lucide-react'
+import { useAlert } from '../AlertContext'
 
 interface ProjectLoaderProps {
   onOpen: (filePath?: string) => void;
@@ -17,6 +18,7 @@ interface Runtime {
 }
 
 const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewProject = false }) => {
+  const showAlert = useAlert();
   const [showNewProject, setShowNewProject] = useState(initialShowNewProject);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [runtimes, setRuntimes] = useState<Runtime[]>([]);
@@ -51,11 +53,11 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
         const result = await window.electron.createProject(projectName, selectedTemplate, selectedRuntime);
         if (!result) return;
         if (result.warnings.length > 0) {
-            alert(`Created with warnings:\n\n${result.warnings.join('\n')}`);
+            showAlert(`Created with warnings:\n\n${result.warnings.join('\n')}`);
         }
         onOpen(result.path);
     } catch (e) {
-        alert(`Failed to create project: ${e instanceof Error ? e.message : String(e)}`);
+        showAlert(`Failed to create project: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
 

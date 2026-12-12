@@ -1,5 +1,6 @@
 import React from 'react'
 import { Plus, Save, Trash2, FileText } from 'lucide-react'
+import { useConfirm } from '../ConfirmContext'
 
 interface Cutscene {
     id: string;
@@ -21,6 +22,7 @@ const EditCutscenes: React.FC<EditCutscenesProps> = ({
   onEditItem,
   onDeleteItem
 }) => {
+  const confirm = useConfirm();
   return (
     <div className="main-area">
       <div className="toolbar">
@@ -53,9 +55,9 @@ const EditCutscenes: React.FC<EditCutscenesProps> = ({
                 <td>
                   <button 
                     className="delete-btn"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      if (confirm(`Are you sure you want to delete cutscene "${item.id}"?`)) {
+                      if (await confirm(`Are you sure you want to delete cutscene "${item.id}"?`)) {
                         onDeleteItem(index);
                       }
                     }}

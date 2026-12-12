@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Save, X } from 'lucide-react'
+import { useAlert } from '../AlertContext'
 
 interface CreateMapModalProps {
   onCancel: () => void;
@@ -14,12 +15,13 @@ const STYLES = {
 };
 
 const CreateMapModal: React.FC<CreateMapModalProps> = ({ onCancel, onConfirm }) => {
+  const showAlert = useAlert();
   const [filename, setFilename] = useState('');
   const [floors, setFloors] = useState(1);
 
   const handleConfirm = () => {
     if (!filename) {
-      alert('Please enter a filename.');
+      showAlert('Please enter a filename.');
       return;
     }
     const cleanFilename = filename.toLowerCase().endsWith('.json') ? filename : `${filename}.json`;
@@ -36,7 +38,7 @@ const CreateMapModal: React.FC<CreateMapModalProps> = ({ onCancel, onConfirm }) 
         <div className="modal-body">
           <div style={STYLES.formGroup}>
             <label style={STYLES.label}>Filename</label>
-            <input 
+            <input
               style={STYLES.input}
               placeholder="e.g. dungeon1.json"
               value={filename}
@@ -45,7 +47,7 @@ const CreateMapModal: React.FC<CreateMapModalProps> = ({ onCancel, onConfirm }) 
           </div>
           <div style={STYLES.formGroup}>
             <label style={STYLES.label}>Number of Floors</label>
-            <input 
+            <input
               style={STYLES.input}
               type="number"
               min={1}

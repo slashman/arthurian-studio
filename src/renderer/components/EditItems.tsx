@@ -3,6 +3,7 @@ import { Plus, Save, Trash2 } from 'lucide-react'
 import { Item } from '../types/ItemEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { useProject } from '../ProjectContext'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditItemsProps {
   items: Item[];
@@ -20,6 +21,7 @@ const EditItems: React.FC<EditItemsProps> = ({
   onDeleteItem
 }) => {
   const { projectData } = useProject();
+  const confirm = useConfirm();
 
   if (!projectData) return null;
 
@@ -81,9 +83,9 @@ const EditItems: React.FC<EditItemsProps> = ({
                 <td>
                   <button 
                     className="delete-btn"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      if (confirm(`Are you sure you want to delete ${item.name || item.id}?`)) {
+                      if (await confirm(`Are you sure you want to delete ${item.name || item.id}?`)) {
                         onDeleteItem(index);
                       }
                     }}

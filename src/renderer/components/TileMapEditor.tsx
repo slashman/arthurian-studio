@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { Save, Undo, Redo, Edit3, PaintBucket, Eraser } from 'lucide-react'
 import { useProject } from '../ProjectContext'
+import { useAlert } from '../AlertContext'
 import { useMapHistory } from '../hooks/useMapHistory'
 import MapLayerSidebar from './MapLayerSidebar'
 import MapView from './MapView'
@@ -48,6 +49,7 @@ const STYLES = {
 
 const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
   const { projectData } = useProject();
+  const showAlert = useAlert();
   const { mapData, setMapData, performAction, undo, redo, canUndo, canRedo } = useMapHistory(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -229,13 +231,13 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
 
         const success = await window.electron.saveData(mapPath, dataToSave);
         if (success) {
-            alert('Map saved successfully!');
+            showAlert('Map saved successfully!');
         } else {
-            alert('Failed to save map.');
+            showAlert('Failed to save map.');
         }
     } catch (e) {
         console.error('Error saving map:', e);
-        alert(`Error saving map: ${e instanceof Error ? e.message : String(e)}`);
+        showAlert(`Error saving map: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
         setSaving(false);
     }

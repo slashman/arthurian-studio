@@ -4,6 +4,7 @@ import { ItemAppearance } from '../types/AppearanceEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { getAssetMediaUrl } from './AssetPreview'
 import { useProject } from '../ProjectContext'
+import { useConfirm } from '../ConfirmContext'
 
 interface ItemAppearancesTableProps {
   tilesetId: string;
@@ -21,6 +22,7 @@ const ItemAppearancesTable: React.FC<ItemAppearancesTableProps> = ({
   onDeleteItem 
 }) => {
   const { projectData } = useProject();
+  const confirm = useConfirm();
   const [totalFrames, setTotalFrames] = useState<number>(0);
 
   useEffect(() => {
@@ -113,10 +115,10 @@ const ItemAppearancesTable: React.FC<ItemAppearancesTableProps> = ({
                         {existing ? existing.item.id : `Frame ${i}`}
                     </span>
                     {existing && (
-                        <button 
-                            onClick={(e) => {
+                        <button
+                            onClick={async (e) => {
                                 e.stopPropagation();
-                                if (confirm(`Delete item appearance ${existing.item.id}?`)) {
+                                if (await confirm(`Delete item appearance ${existing.item.id}?`)) {
                                     onDeleteItem(existing.index);
                                 }
                             }}

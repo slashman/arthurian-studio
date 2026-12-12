@@ -3,6 +3,7 @@ import { Plus, Save, Trash2 } from 'lucide-react'
 import { NPC } from '../types/NPCEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { useProject } from '../ProjectContext'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditNPCsProps {
   items: NPC[];
@@ -20,6 +21,7 @@ const EditNPCs: React.FC<EditNPCsProps> = ({
   onDeleteItem
 }) => {
   const { projectData } = useProject();
+  const confirm = useConfirm();
 
   if (!projectData) return null;
 
@@ -84,9 +86,9 @@ const EditNPCs: React.FC<EditNPCsProps> = ({
                 <td>
                   <button 
                     className="delete-btn"
-                    onClick={(e) => {
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      if (confirm(`Are you sure you want to delete ${item.name || item.id}?`)) {
+                      if (await confirm(`Are you sure you want to delete ${item.name || item.id}?`)) {
                         onDeleteItem(index);
                       }
                     }}

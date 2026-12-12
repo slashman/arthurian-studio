@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Save, Plus } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 import EditMapChunkModal from './EditMapChunkModal'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditWorldProps {
   scenario: Scenario;
@@ -16,6 +17,7 @@ const EditWorld: React.FC<EditWorldProps> = ({
   onUpdateScenario,
   onOpenMapEditor
 }) => {
+  const confirm = useConfirm();
   const [editingPos, setEditingPos] = useState<{x: number, y: number} | null>(null);
 
   if (!scenario) return null;
@@ -30,7 +32,7 @@ const EditWorld: React.FC<EditWorldProps> = ({
     setEditingPos({ x, y });
   };
 
-  const handleConfirmChunk = (updatedChunk: any | null) => {
+  const handleConfirmChunk = async (updatedChunk: any | null) => {
     if (!editingPos) return;
 
     let newMaps = [...scenario.maps];
@@ -47,7 +49,7 @@ const EditWorld: React.FC<EditWorldProps> = ({
       if (isMovingOrNew) {
         const collision = scenario.maps.find(m => m.x === updatedChunk.x && m.y === updatedChunk.y && !(m.x === editingPos.x && m.y === editingPos.y));
         if (collision) {
-          if (!confirm(`A chunk ("${collision.name}") already exists at [${updatedChunk.x}, ${updatedChunk.y}]. Overwrite it?`)) {
+          if (!await confirm(`A chunk ("${collision.name}") already exists at [${updatedChunk.x}, ${updatedChunk.y}]. Overwrite it?`)) {
             return;
           }
           newMaps = newMaps.filter(m => !(m.x === updatedChunk.x && m.y === updatedChunk.y));

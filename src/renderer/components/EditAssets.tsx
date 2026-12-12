@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react'
 import { Plus, Trash2, Edit3, Save, BookOpen, Search, Image as ImageIcon, Layers, Type, Volume2 } from 'lucide-react'
 import { AssetDefinition, AssetType } from '../types/AssetEntityTypes'
 import AssetPreview from './AssetPreview'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditAssetsProps {
   items: AssetDefinition[];
@@ -27,6 +28,7 @@ const EditAssets: React.FC<EditAssetsProps> = ({
   onDeleteItem,
   onSave
 }) => {
+  const confirm = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<'all' | AssetType>('all');
 
@@ -210,12 +212,12 @@ const EditAssets: React.FC<EditAssetsProps> = ({
                       type="button"
                       className="delete-btn" 
                       style={deleteBtnStyle}
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirm(`Are you sure you want to delete asset "${item.key}"?`)) {
+                        if (await confirm(`Are you sure you want to delete asset "${item.key}"?`)) {
                           onDeleteItem(originalIndex);
                         }
-                      }} 
+                      }}
                       title="Delete"
                     >
                       <Trash2 size={14} />

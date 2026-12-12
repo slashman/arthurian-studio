@@ -2,6 +2,7 @@ import React from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { MobAppearance } from '../types/AppearanceEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
+import { useConfirm } from '../ConfirmContext'
 
 interface MobAppearancesTableProps {
   tilesetId: string;
@@ -11,13 +12,14 @@ interface MobAppearancesTableProps {
   onDeleteItem: (index: number) => void;
 }
 
-const MobAppearancesTable: React.FC<MobAppearancesTableProps> = ({ 
-  tilesetId, 
-  items, 
-  onAddItem, 
-  onEditItem, 
-  onDeleteItem 
+const MobAppearancesTable: React.FC<MobAppearancesTableProps> = ({
+  tilesetId,
+  items,
+  onAddItem,
+  onEditItem,
+  onDeleteItem
 }) => {
+  const confirm = useConfirm();
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px' }}>
@@ -70,9 +72,9 @@ const MobAppearancesTable: React.FC<MobAppearancesTableProps> = ({
               <td>
                 <button 
                   className="delete-btn"
-                  onClick={(e) => {
+                  onClick={async (e) => {
                     e.stopPropagation();
-                    if (confirm(`Are you sure you want to delete mob appearance ${mob.id}?`)) {
+                    if (await confirm(`Are you sure you want to delete mob appearance ${mob.id}?`)) {
                       onDeleteItem(idx);
                     }
                   }}

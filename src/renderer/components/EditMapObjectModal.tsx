@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Plus, Trash2, Search } from 'lucide-react'
 import mapObjectTypes from '../mapObjectTypes.json'
 import { useProject } from '../ProjectContext'
+import { useConfirm } from '../ConfirmContext'
 import MobTypePickerModal from './MobTypePickerModal'
 import ItemPickerModal from './ItemPickerModal'
 import AppearancePickerModal from './AppearancePickerModal'
@@ -42,7 +43,8 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
     layerCategory = null
 }) => {
     const { projectData } = useProject();
-    const availableTypes = layerCategory 
+    const confirm = useConfirm();
+    const availableTypes = layerCategory
         ? mapObjectTypes.types.filter(t => t.category === layerCategory)
         : mapObjectTypes.types;
 
@@ -219,9 +221,9 @@ const EditMapObjectModal: React.FC<EditMapObjectModalProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                     <h3 style={{ margin: 0 }}>{isNew ? 'Add' : 'Edit'} Map Object</h3>
                     {!isNew && onDelete && (
-                        <button 
-                            onClick={() => {
-                                if (window.confirm('Are you sure you want to delete this object?')) {
+                        <button
+                            onClick={async () => {
+                                if (await confirm('Are you sure you want to delete this object?')) {
                                     onDelete(editedObject.id);
                                 }
                             }}
