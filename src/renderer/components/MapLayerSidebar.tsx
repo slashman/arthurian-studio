@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Eye, EyeOff, Edit3, ChevronDown, ChevronRight } from 'lucide-react'
+import { Eye, EyeOff, Edit3, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 
 interface MapLayerSidebarProps {
     layers: any[];
@@ -7,9 +7,11 @@ interface MapLayerSidebarProps {
     activeLayerIdx: number;
     onToggleLayer: (idx: number) => void;
     onSelectLayer: (idx: number) => void;
+    onAddFloor: () => void;
+    onDeleteFloor: (floor: number) => void;
 }
 
-const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers, activeLayerIdx, onToggleLayer, onSelectLayer }) => {
+const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers, activeLayerIdx, onToggleLayer, onSelectLayer, onAddFloor, onDeleteFloor }) => {
     const [expandedFloors, setExpandedFloors] = useState<Record<number, boolean>>({ 1: true, 2: true });
 
     const getFloor = (name: string) => {
@@ -32,27 +34,50 @@ const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers
 
     return (
         <div style={{ width: '100%', flex: '1 1 auto', minHeight: 0, background: '#252526', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ padding: '10px', borderBottom: '1px solid #333', fontWeight: 'bold', fontSize: '0.9rem', background: '#333' }}>Layers</div>
+            <div style={{ padding: '10px', borderBottom: '1px solid #333', background: '#333', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span style={{ fontWeight: 'bold', fontSize: '0.9rem' }}>Layers</span>
+                <button
+                    onClick={onAddFloor}
+                    title="Add Floor"
+                    style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', fontSize: '0.75rem' }}
+                >
+                    <Plus size={14} /> Add Floor
+                </button>
+            </div>
             <div style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', padding: '10px' }}>
-                {sortedFloors.map(floor => (
+                {sortedFloors.map((floor, floorPos) => (
                     <div key={floor} style={{ marginBottom: '10px' }}>
-                        <div 
+                        <div
                             onClick={() => toggleFloor(floor)}
-                            style={{ 
-                                display: 'flex', 
-                                alignItems: 'center', 
-                                gap: '5px', 
-                                padding: '8px', 
-                                background: '#333', 
-                                cursor: 'pointer', 
-                                fontSize: '0.8rem', 
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '8px',
+                                background: '#333',
+                                cursor: 'pointer',
+                                fontSize: '0.8rem',
                                 fontWeight: 'bold',
                                 borderRadius: '4px',
                                 marginBottom: '5px'
                             }}
                         >
                             {expandedFloors[floor] !== false ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                            Floor {floor}
+                            <span style={{ flexGrow: 1 }}>Floor {floor}</span>
+                            {floorPos === 0 && sortedFloors.length > 1 && (
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (confirm(`Delete Floor ${floor} and all its layers? This cannot be undone after saving.`)) {
+                                            onDeleteFloor(floor);
+                                        }
+                                    }}
+                                    title="Delete this floor"
+                                    style={{ background: 'transparent', border: 'none', color: '#ff4444', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px' }}
+                                >
+                                    <Trash2 size={14} />
+                                </button>
+                            )}
                         </div>
                         {expandedFloors[floor] !== false && (
                             <div>

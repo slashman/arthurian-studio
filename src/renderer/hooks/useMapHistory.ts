@@ -1,12 +1,14 @@
 import { useState, useCallback } from 'react'
 import { MapObject } from '../components/EditMapObjectModal'
 
-export type MapAction = 
+export type MapAction =
     | { type: 'DRAW_TILE', lIdx: number, tIdx: number, oldGid: number, newGid: number }
     | { type: 'MULTI_DRAW_TILE', actions: { lIdx: number, tIdx: number, oldGid: number, newGid: number }[] }
     | { type: 'CREATE_OBJECT', lIdx: number, object: MapObject }
     | { type: 'UPDATE_OBJECT', lIdx: number, oldObject: MapObject, newObject: MapObject }
-    | { type: 'DELETE_OBJECT', lIdx: number, object: MapObject };
+    | { type: 'DELETE_OBJECT', lIdx: number, object: MapObject }
+    | { type: 'ADD_FLOOR', layers: any[] }
+    | { type: 'DELETE_FLOOR', layers: any[] };
 
 export const useMapHistory = (initialMapData: any) => {
     const [mapData, _setMapData] = useState<any>(initialMapData);
@@ -41,6 +43,20 @@ export const useMapHistory = (initialMapData: any) => {
                     layer.data = layerData;
                 }
             });
+            return newData;
+        }
+
+        if (action.type === 'ADD_FLOOR') {
+            newData.layers = isUndo
+                ? newData.layers.slice(0, newData.layers.length - action.layers.length)
+                : [...newData.layers, ...action.layers];
+            return newData;
+        }
+
+        if (action.type === 'DELETE_FLOOR') {
+            newData.layers = isUndo
+                ? [...newData.layers, ...action.layers]
+                : newData.layers.slice(0, newData.layers.length - action.layers.length);
             return newData;
         }
 

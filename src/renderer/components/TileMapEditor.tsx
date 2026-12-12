@@ -9,6 +9,13 @@ import { getAssetByKey, getAssetMediaUrl } from './AssetPreview'
 import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
+import mapStructure from '../mapStructure.json'
+
+/** Floor number a layer belongs to, from its "<n> - <name>" prefix (floor 1 is unprefixed). */
+const getLayerFloor = (name: string) => {
+    const match = (name || '').match(/^(\d+)\s/);
+    return match ? parseInt(match[1], 10) : 1;
+};
 
 const loadImage = (src: string) => new Promise<HTMLImageElement | null>(resolve => {
     const img = new Image();
@@ -236,6 +243,67 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
 
   const toggleLayer = (idx: number) => {
       setVisibleLayers(prev => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleAddFloor = () => {
+    if (!mapData) return;
+    const { width, height } = mapData;
+    const nextFloor = Math.max(1, ...mapData.layers.map((l: any) => getLayerFloor(l.name))) + 1;
+    const prefix = `${nextFloor} - `;
+    let nextLayerId = Math.max(0, ...mapData.layers.map((l: any) => l.id || 0)) + 1;
+
+    const newLayers = mapStructure.layers.map((baseLayer: any) => {
+        const layer: any = {
+            id: nextLayerId++,
+            name: `${prefix}${baseLayer.name}`,
+            opacity: 1,
+            type: baseLayer.type,
+            visible: baseLayer.visible !== false,
+            x: 0,
+            y: 0
+        };
+        if (baseLayer.type === 'tilelayer') {
+            layer.width = width;
+            layer.height = height;
+            layer.data = new Uint32Array(width * height);
+        } else if (baseLayer.type === 'objectgroup') {
+            layer.draworder = 'topdown';
+            layer.objects = [];
+        }
+        return layer;
+    });
+
+    const insertedAt = mapData.layers.length;
+    performAction({ type: 'ADD_FLOOR', layers: newLayers });
+
+    setVisibleLayers(prev => {
+        const next = { ...prev };
+        newLayers.forEach((l: any, i: number) => { next[insertedAt + i] = l.visible; });
+        return next;
+    });
+    const firstNewTileLayerOffset = newLayers.findIndex((l: any) => l.type === 'tilelayer');
+    if (firstNewTileLayerOffset !== -1) setActiveLayerIdx(insertedAt + firstNewTileLayerOffset);
+  };
+
+  // Only the topmost floor can be deleted (enforced by the sidebar), so its layers are
+  // always the trailing block of the array - the same assumption ADD_FLOOR relies on.
+  const handleDeleteFloor = (floor: number) => {
+    if (!mapData) return;
+    const floorLayers = mapData.layers.filter((l: any) => getLayerFloor(l.name) === floor);
+    if (floorLayers.length === 0) return;
+
+    const removedFrom = mapData.layers.length - floorLayers.length;
+    performAction({ type: 'DELETE_FLOOR', layers: floorLayers });
+
+    setVisibleLayers(prev => {
+        const next = { ...prev };
+        for (let i = removedFrom; i < mapData.layers.length; i++) delete next[i];
+        return next;
+    });
+    if (activeLayerIdx >= removedFrom) {
+        const fallbackIdx = mapData.layers.findIndex((l: any) => l.type === 'tilelayer');
+        setActiveLayerIdx(fallbackIdx !== -1 ? fallbackIdx : 0);
+    }
   };
 
   useEffect(() => {
@@ -596,12 +664,14 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
 
             <div style={STYLES.sidebar}>
                 <div style={isTileLayerActive ? STYLES.layersSectionCompact : STYLES.layersSection}>
-                    <MapLayerSidebar 
+                    <MapLayerSidebar
                         layers={layers}
                         visibleLayers={visibleLayers}
                         activeLayerIdx={activeLayerIdx}
                         onToggleLayer={toggleLayer}
                         onSelectLayer={setActiveLayerIdx}
+                        onAddFloor={handleAddFloor}
+                        onDeleteFloor={handleDeleteFloor}
                     />
                 </div>
 
