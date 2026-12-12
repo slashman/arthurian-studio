@@ -8,6 +8,11 @@ interface EditNPCDialogsProps {
   onUpdateDialog: (newDialog: DialogFragment[]) => void;
 }
 
+// The engine reads these keys by name (startDialog always shows "greeting"; sendInput
+// falls back to "unknown" for anything it doesn't recognize, and treats empty input as
+// "bye"), so every NPC with dialog needs them even before the author writes real lines.
+const REQUIRED_DIALOG_KEYS = ['greeting', 'bye', 'unknown'];
+
 const DIALOG_OBJECT_TYPES = [
     'event', 
     'joinParty', 
@@ -206,6 +211,14 @@ const DialogConditionEditor: React.FC<{
 const EditNPCDialogs: React.FC<EditNPCDialogsProps> = ({ dialog, onUpdateDialog }) => {
   const confirm = useConfirm();
   const [expandedFragments, setExpandedFragments] = React.useState<Record<number, boolean>>({});
+
+  React.useEffect(() => {
+    const existingKeys = new Set((dialog || []).map(d => d.key));
+    const missingKeys = REQUIRED_DIALOG_KEYS.filter(key => !existingKeys.has(key));
+    if (missingKeys.length > 0) {
+      onUpdateDialog([...(dialog || []), ...missingKeys.map(key => ({ key, dialog: '' }))]);
+    }
+  }, [dialog, onUpdateDialog]);
 
   const toggleFragment = (idx: number) => {
     setExpandedFragments(prev => ({ ...prev, [idx]: !prev[idx] }));
