@@ -1,5 +1,4 @@
-Assets management
-Allow setting the title screen using assets (or just edit the asset by key I guess)
+# TODO
 Save changes should not be individual to each page; should be a general action.
 Allow navigating to neighborghood chunks
 
