@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { Plus, Trash2, Edit3, Save, BookOpen, Search, Image as ImageIcon, Layers, Type, Volume2 } from 'lucide-react'
+import { Plus, Trash2, Edit3, BookOpen, Search, Image as ImageIcon, Layers, Type, Volume2 } from 'lucide-react'
 import { AssetDefinition, AssetType } from '../types/AssetEntityTypes'
 import AssetPreview from './AssetPreview'
 import { useConfirm } from '../ConfirmContext'
@@ -9,7 +9,6 @@ interface EditAssetsProps {
   onAddItem: () => void;
   onEditItem: (item: AssetDefinition, index: number) => void;
   onDeleteItem: (index: number) => void;
-  onSave: () => void;
 }
 
 const actionRowStyle: React.CSSProperties = { display: 'flex', gap: '5px' };
@@ -25,8 +24,7 @@ const EditAssets: React.FC<EditAssetsProps> = ({
   items,
   onAddItem,
   onEditItem,
-  onDeleteItem,
-  onSave
+  onDeleteItem
 }) => {
   const confirm = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
@@ -103,7 +101,6 @@ const EditAssets: React.FC<EditAssetsProps> = ({
   return (
     <div className="main-area">
       <div className="toolbar">
-        <button type="button" onClick={onSave}><Save size={16} /> Save Assets</button>
         <button type="button" onClick={onAddItem}><Plus size={16} /> Add Asset</button>
       </div>
 

@@ -27,6 +27,17 @@ import { useProject } from './ProjectContext'
 import { useAlert } from './AlertContext'
 import { ProjectData } from './types/GeneralEntityTypes'
 
+// Where each save group's data lives on disk. 'project-info' is handled separately
+// since it writes to the project's own filePath rather than a project-relative file.
+const SAVE_TARGETS: Record<string, (project: any, data: ProjectData['data']) => { file: string; payload: any }> = {
+    mobTypes: (project, data) => ({ file: project.mobTypesFile, payload: data.mobTypes }),
+    appearances: (project, data) => ({ file: project.appearancesFile, payload: data.appearances }),
+    items: (project, data) => ({ file: project.itemsFile, payload: data.items }),
+    npcs: (project, data) => ({ file: project.npcsFile, payload: data.npcs }),
+    objectTypes: (project, data) => ({ file: project.objectTypesFile || 'data/objectTypes.json', payload: data.objectTypes }),
+    assets: (project, data) => ({ file: project.assetsFile || 'data/assets.json', payload: { assets: data.assets || [] } }),
+    scenario: (project, data) => ({ file: project.scenarioFile || 'data/scenario.json', payload: data.scenario }),
+}
 
 function App() {
   const { projectData, setProjectData } = useProject();
@@ -41,6 +52,17 @@ function App() {
   const [editingItem, setEditingItem] = useState<any | null>(null)
   const [editIndex, setEditIndex] = useState<number>(-1)
   const [editingSubtype, setEditingSubtype] = useState<'mobs' | 'items' | null>(null)
+
+  // Several tabs (scenario/cutscenes/world-config/world-maps) all write the same
+  // scenario.json, so "pending changes" is tracked per save target, not per tab.
+  const [dirtyGroups, setDirtyGroups] = useState<Record<string, boolean>>({})
+  const getSaveGroup = (tab: menuTabId): string => {
+      if (tab === 'scenario' || tab === 'cutscenes' || tab === 'world-config' || tab === 'world-maps') return 'scenario';
+      return tab;
+  }
+  const markDirty = (tab: menuTabId) => {
+      setDirtyGroups(prev => ({ ...prev, [getSaveGroup(tab)]: true }));
+  }
 
   React.useEffect(() => {
     const cleanupMenu = window.electron.onMenuAction((action) => {
@@ -116,37 +138,29 @@ function App() {
     }
   }
 
+  // Saves every pending group at once (everything but the Map Editor, which has its
+  // own save flow), not just whatever tab happens to be active.
   const handleSave = async () => {
     if (!projectData) return;
+    const dirtyKeys = Object.keys(dirtyGroups).filter(group => dirtyGroups[group]);
+    if (dirtyKeys.length === 0) return;
 
-    if (activeTab === 'project-info') {
-        await window.electron.saveData(projectData.filePath, projectData.project)
-        showAlert('Project configuration saved!')
-        return
-    }
-
-    const { filePath, project } = projectData;
+    const { filePath, project, data } = projectData;
     const lastSlash = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
     const projectDir = filePath.substring(0, lastSlash);
-    
-    let targetFileRelative = '';
-    if (activeTab === 'mobTypes') targetFileRelative = project.mobTypesFile;
-    else if (activeTab === 'appearances') targetFileRelative = project.appearancesFile;
-    else if (activeTab === 'assets') targetFileRelative = project.assetsFile || 'data/assets.json';
-    else if (activeTab === 'items') targetFileRelative = project.itemsFile;
-    else if (activeTab === 'npcs') targetFileRelative = project.npcsFile;
-    else if (activeTab === 'objectTypes') targetFileRelative = project.objectTypesFile || 'data/objectTypes.json';
-    else if (activeTab === 'scenario' || activeTab === 'cutscenes' || activeTab === 'world-config' || activeTab === 'world-maps') targetFileRelative = project.scenarioFile || 'data/scenario.json';
+    const sep = projectDir.includes('/') ? '/' : '\\';
 
-    const fullPath = projectDir + (projectDir.includes('/') ? '/' : '\\') + targetFileRelative;
-    
-    const dataToSave = (activeTab === 'scenario' || activeTab === 'cutscenes' || activeTab === 'world-config' || activeTab === 'world-maps') 
-        ? projectData.data.scenario 
-        : activeTab === 'assets'
-        ? { assets: projectData.data.assets || [] }
-        : projectData.data[activeTab as keyof typeof projectData.data];
-    await window.electron.saveData(fullPath, dataToSave)
-    showAlert('Saved!')
+    for (const group of dirtyKeys) {
+        if (group === 'project-info') {
+            await window.electron.saveData(filePath, project);
+        } else if (SAVE_TARGETS[group]) {
+            const { file, payload } = SAVE_TARGETS[group](project, data);
+            await window.electron.saveData(projectDir + sep + file, payload);
+        }
+    }
+
+    setDirtyGroups({});
+    showAlert('Saved!');
   }
 
   const handleEditItem = (item: any, index: number, subtype?: 'mobs' | 'items') => {
@@ -231,6 +245,7 @@ function App() {
       newData.data.appearances = [...otherAppearances, consolidated];
     }
     setProjectData(newData);
+    markDirty(activeTab);
   }
 
   const saveEdit = () => {
@@ -318,8 +333,15 @@ function App() {
     }
     
     setProjectData(newData)
+    markDirty(activeTab)
     setEditingItem(null)
     setEditingSubtype(null)
+  }
+
+  const handleUpdateScenario = (updated: ProjectData['data']['scenario']) => {
+      if (!projectData) return;
+      setProjectData({ ...projectData, data: { ...projectData.data, scenario: updated } });
+      markDirty(activeTab);
   }
 
   const handleSelectTab = (tab: menuTabId) => {
@@ -338,17 +360,21 @@ function App() {
   }
 
   const projectDir = projectData.filePath.substring(0, Math.max(projectData.filePath.lastIndexOf('/'), projectData.filePath.lastIndexOf('\\')));
+  const hasPendingChanges = Object.values(dirtyGroups).some(Boolean);
 
   return (
     <div className="app-container">
-      <Sidebar 
-        activeTab={activeTab} 
+      <Sidebar
+        activeTab={activeTab}
         tilesets={projectData.data.tilesets}
         selectedTilesetIndex={selectedTilesetIndex}
-        onSelectTab={handleSelectTab} 
+        onSelectTab={handleSelectTab}
         onSelectTileset={handleSelectTileset}
         onRun={handleRunProject}
         onBuild={handleBuildProject}
+        onSave={handleSave}
+        saveLabel={hasPendingChanges ? 'Save*' : 'Save'}
+        saveDisabled={!hasPendingChanges}
         projectInfo={{
           name: projectData.project.projectName || projectData.filePath.split(/[/\\]/).pop() || 'Untitled',
           path: projectDir
@@ -358,63 +384,55 @@ function App() {
       {activeTab === 'quickstart' ? (
           <Quickstart onNavigate={handleSelectTab} />
       ) : activeTab === 'project-info' ? (
-          <EditProjectInfo onSave={handleSave} />
+          <EditProjectInfo onDirty={() => markDirty('project-info')} />
       ) : activeTab === 'scenario' ? (
-          <EditScenario 
+          <EditScenario
             scenario={projectData.data.scenario}
-            onSave={handleSave}
-            onUpdateScenario={(updated) => setProjectData({ ...projectData, data: { ...projectData.data, scenario: updated } })}
+            onUpdateScenario={handleUpdateScenario}
           />
       ) : activeTab === 'world-config' ? (
-          <EditWorldConfig 
+          <EditWorldConfig
             scenario={projectData.data.scenario}
-            onSave={handleSave}
-            onUpdateScenario={(updated) => setProjectData({ ...projectData, data: { ...projectData.data, scenario: updated } })}
+            onUpdateScenario={handleUpdateScenario}
           />
       ) : activeTab === 'world-maps' ? (
-          <EditWorld 
+          <EditWorld
             scenario={projectData.data.scenario}
-            onSave={handleSave}
-            onUpdateScenario={(updated) => setProjectData({ ...projectData, data: { ...projectData.data, scenario: updated } })}
+            onUpdateScenario={handleUpdateScenario}
             onOpenMapEditor={handleOpenMapEditor}
           />
       ) : activeTab === 'cutscenes' ? (
-          <EditCutscenes 
+          <EditCutscenes
             items={Object.entries(projectData.data.scenario.scenes).map(([id, lines]) => ({ id, lines }))}
             onAddItem={() => handleAddItem()}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'mobTypes' ? (
-          <EditMobTypes 
+          <EditMobTypes
             items={projectData.data.mobTypes}
             onAddItem={() => handleAddItem()}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'items' ? (
-          <EditItems 
+          <EditItems
             items={projectData.data.items}
             onAddItem={() => handleAddItem()}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'npcs' ? (
-          <EditNPCs 
+          <EditNPCs
             items={projectData.data.npcs}
             onAddItem={() => handleAddItem()}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'objectTypes' ? (
-          <EditObjectTypes 
+          <EditObjectTypes
             items={projectData.data.objectTypes}
             onAddItem={() => handleAddItem()}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
@@ -424,20 +442,18 @@ function App() {
             onEditAsset={handleEditTilesetAsset}
           />
       ) : activeTab === 'assets' ? (
-          <EditAssets 
+          <EditAssets
             items={projectData.data.assets || []}
             onAddItem={() => handleAddItem(undefined, { type: 'image', key: '', url: '' })}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'map-editor' ? (
           <TileMapEditor filename={selectedMap || ''} />
       ) : (
-          <EditAppearances 
+          <EditAppearances
             tilesetId={selectedTilesetIndex !== null ? projectData.data.tilesets[selectedTilesetIndex].id : null}
             onAddItem={handleAddItem}
-            onSave={handleSave}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
           />

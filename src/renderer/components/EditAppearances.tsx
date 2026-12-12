@@ -1,5 +1,4 @@
 import React from 'react'
-import { Save } from 'lucide-react'
 import MobAppearancesTable from './MobAppearancesTable'
 import ItemAppearancesTable from './ItemAppearancesTable'
 import { useProject } from '../ProjectContext'
@@ -7,15 +6,13 @@ import { useProject } from '../ProjectContext'
 interface EditAppearancesProps {
   tilesetId: string | null;
   onAddItem: (listType: 'mobs' | 'items', initialData?: any) => void;
-  onSave: () => void;
   onEditItem: (item: any, index: number, listType: 'mobs' | 'items') => void;
   onDeleteItem: (index: number, listType: 'mobs' | 'items') => void;
 }
 
-const EditAppearances: React.FC<EditAppearancesProps> = ({ 
-  tilesetId, 
-  onAddItem, 
-  onSave, 
+const EditAppearances: React.FC<EditAppearancesProps> = ({
+  tilesetId,
+  onAddItem,
   onEditItem,
   onDeleteItem
 }) => {
@@ -39,10 +36,6 @@ const EditAppearances: React.FC<EditAppearancesProps> = ({
 
   return (
     <div className="main-area">
-      <div className="toolbar">
-        <button onClick={onSave}><Save size={16} /> Save Changes</button>
-      </div>
-
       <h2>Tileset: {tilesetId}</h2>
       <p style={{ color: '#888', marginBottom: '20px' }}>Appearances map specific regions of a Tileset to entity IDs, defining how Creatures and Items look in the game.</p>
 

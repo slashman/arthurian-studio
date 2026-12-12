@@ -1,5 +1,5 @@
 import React from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { MobType } from '../types/MobEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { useProject } from '../ProjectContext'
@@ -8,15 +8,13 @@ import { useConfirm } from '../ConfirmContext'
 interface EditMobTypesProps {
   items: MobType[];
   onAddItem: () => void;
-  onSave: () => void;
   onEditItem: (item: MobType, index: number) => void;
   onDeleteItem: (index: number) => void;
 }
 
-const EditMobTypes: React.FC<EditMobTypesProps> = ({ 
-  items, 
-  onAddItem, 
-  onSave, 
+const EditMobTypes: React.FC<EditMobTypesProps> = ({
+  items,
+  onAddItem,
   onEditItem,
   onDeleteItem
 }) => {
@@ -42,7 +40,6 @@ const EditMobTypes: React.FC<EditMobTypesProps> = ({
     <div className="main-area">
       <div className="toolbar">
         <button onClick={onAddItem}><Plus size={16} /> Add New</button>
-        <button onClick={onSave}><Save size={16} /> Save Changes</button>
       </div>
 
       <h2>Creatures</h2>

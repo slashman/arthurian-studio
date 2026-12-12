@@ -1,5 +1,5 @@
 import React from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { NPC } from '../types/NPCEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { useProject } from '../ProjectContext'
@@ -8,15 +8,13 @@ import { useConfirm } from '../ConfirmContext'
 interface EditNPCsProps {
   items: NPC[];
   onAddItem: () => void;
-  onSave: () => void;
   onEditItem: (item: NPC, index: number) => void;
   onDeleteItem: (index: number) => void;
 }
 
-const EditNPCs: React.FC<EditNPCsProps> = ({ 
-  items, 
-  onAddItem, 
-  onSave, 
+const EditNPCs: React.FC<EditNPCsProps> = ({
+  items,
+  onAddItem,
   onEditItem,
   onDeleteItem
 }) => {
@@ -46,7 +44,6 @@ const EditNPCs: React.FC<EditNPCsProps> = ({
     <div className="main-area">
       <div className="toolbar">
         <button onClick={onAddItem}><Plus size={16} /> Add New</button>
-        <button onClick={onSave}><Save size={16} /> Save Changes</button>
       </div>
 
       <h2>NPCs</h2>

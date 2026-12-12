@@ -1,17 +1,15 @@
 import React from 'react'
-import { Save, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 
 interface EditWorldConfigProps {
   scenario: Scenario;
-  onSave: () => void;
   onUpdateScenario: (updated: Scenario) => void;
 }
 
-const EditWorldConfig: React.FC<EditWorldConfigProps> = ({ 
-  scenario, 
-  onSave, 
-  onUpdateScenario 
+const EditWorldConfig: React.FC<EditWorldConfigProps> = ({
+  scenario,
+  onUpdateScenario
 }) => {
   if (!scenario) return null;
 
@@ -24,10 +22,6 @@ const EditWorldConfig: React.FC<EditWorldConfigProps> = ({
 
   return (
     <div className="main-area">
-      <div className="toolbar">
-        <button onClick={onSave}><Save size={16} /> Save Scenario</button>
-      </div>
-
       <h2>World Configuration</h2>
       <p style={{ color: '#888', marginBottom: '30px' }}>Defines the fundamental metrics of your game world, including tile and chunk dimensions.</p>
 

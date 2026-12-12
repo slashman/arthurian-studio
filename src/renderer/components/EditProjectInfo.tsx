@@ -3,10 +3,10 @@ import { useProject } from '../ProjectContext';
 import { Info, Folder, FileCode, Tag, Play } from 'lucide-react';
 
 interface EditProjectInfoProps {
-  onSave: () => void;
+  onDirty: () => void;
 }
 
-const EditProjectInfo: React.FC<EditProjectInfoProps> = ({ onSave }) => {
+const EditProjectInfo: React.FC<EditProjectInfoProps> = ({ onDirty }) => {
   const { projectData, setProjectData } = useProject();
   const [runtimes, setRuntimes] = useState<{name: string, directory: string, code: string}[]>([]);
 
@@ -31,6 +31,7 @@ const EditProjectInfo: React.FC<EditProjectInfoProps> = ({ onSave }) => {
         [field]: value
       }
     });
+    onDirty();
   };
 
   return (
@@ -40,7 +41,6 @@ const EditProjectInfo: React.FC<EditProjectInfoProps> = ({ onSave }) => {
           <Info size={20} />
           <h2>Project Information</h2>
         </div>
-        <button onClick={onSave}>Save Project Configuration</button>
       </div>
 
       <div className="edit-area" style={{ padding: '20px', maxWidth: '800px' }}>

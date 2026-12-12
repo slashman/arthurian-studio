@@ -1,18 +1,16 @@
 import React, { useState } from 'react'
-import { Save, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 import NPCPickerModal from './NPCPickerModal'
 import { useAlert } from '../AlertContext'
 
 interface EditScenarioProps {
   scenario: Scenario;
-  onSave: () => void;
   onUpdateScenario: (updated: Scenario) => void;
 }
 
 const EditScenario: React.FC<EditScenarioProps> = ({
   scenario,
-  onSave,
   onUpdateScenario
 }) => {
   const showAlert = useAlert();
@@ -73,10 +71,6 @@ const EditScenario: React.FC<EditScenarioProps> = ({
 
   return (
     <div className="main-area">
-      <div className="toolbar">
-        <button onClick={onSave}><Save size={16} /> Save Scenario</button>
-      </div>
-
       <h2>Scenario Configuration</h2>
       <p style={{ color: '#888', marginBottom: '20px' }}>Defines the entry point of your game, including starting position, time, and initial party members.</p>
 

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { Item } from '../types/ItemEntityTypes'
 import AppearanceCanvas from './AppearanceCanvas'
 import { useProject } from '../ProjectContext'
@@ -8,15 +8,13 @@ import { useConfirm } from '../ConfirmContext'
 interface EditItemsProps {
   items: Item[];
   onAddItem: () => void;
-  onSave: () => void;
   onEditItem: (item: Item, index: number) => void;
   onDeleteItem: (index: number) => void;
 }
 
-const EditItems: React.FC<EditItemsProps> = ({ 
-  items, 
-  onAddItem, 
-  onSave, 
+const EditItems: React.FC<EditItemsProps> = ({
+  items,
+  onAddItem,
   onEditItem,
   onDeleteItem
 }) => {
@@ -42,7 +40,6 @@ const EditItems: React.FC<EditItemsProps> = ({
     <div className="main-area">
       <div className="toolbar">
         <button onClick={onAddItem}><Plus size={16} /> Add New</button>
-        <button onClick={onSave}><Save size={16} /> Save Changes</button>
       </div>
 
       <h2>Items</h2>

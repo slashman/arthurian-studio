@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Cat, Users, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Settings, Layers, BookOpen, Play } from 'lucide-react'
+import { Cat, Users, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Settings, Layers, BookOpen, Play, Save } from 'lucide-react'
 
 
 export type menuTabId = 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info' | 'assets';
@@ -12,17 +12,23 @@ interface SidebarProps {
   onSelectTileset: (index: number) => void;
   onRun?: () => void;
   onBuild?: () => void;
+  onSave?: () => void;
+  saveLabel?: string;
+  saveDisabled?: boolean;
   projectInfo?: { name: string; path: string };
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ 
-  activeTab, 
-  tilesets, 
-  selectedTilesetIndex, 
-  onSelectTab, 
+const Sidebar: React.FC<SidebarProps> = ({
+  activeTab,
+  tilesets,
+  selectedTilesetIndex,
+  onSelectTab,
   onSelectTileset,
   onRun,
   onBuild,
+  onSave,
+  saveLabel = 'Save',
+  saveDisabled = false,
   projectInfo
 }) => {
   const [tilesetsExpanded, setTilesetsExpanded] = useState(true);
@@ -154,8 +160,31 @@ const Sidebar: React.FC<SidebarProps> = ({
           <div style={{ fontSize: '0.7rem', color: '#858585', marginBottom: '10px', fontWeight: 'bold', textTransform: 'uppercase' }}>
               Project Actions
           </div>
+          <button
+            onClick={onSave}
+            disabled={saveDisabled}
+            style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '5px',
+                padding: '7px',
+                fontSize: '0.85rem',
+                fontWeight: 'bold',
+                backgroundColor: saveDisabled ? '#2d2d2d' : '#007acc',
+                border: '1px solid #454545',
+                color: saveDisabled ? '#666' : '#fff',
+                borderRadius: '4px',
+                marginBottom: '8px',
+                cursor: saveDisabled ? 'default' : 'pointer'
+            }}
+            title={saveDisabled ? 'No pending changes' : 'Save all pending changes'}
+          >
+              <Save size={14} /> {saveLabel}
+          </button>
           <div style={{ display: 'flex', gap: '8px' }}>
-              <button 
+              <button
                 onClick={onRun}
                 style={{ 
                     flexGrow: 1, 

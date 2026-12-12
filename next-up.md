@@ -1,5 +1,4 @@
 # TODO
-Save changes should not be individual to each page; should be a general action.
 Allow navigating to neighborghood chunks
 
 # Done

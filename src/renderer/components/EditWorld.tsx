@@ -1,19 +1,17 @@
 import React, { useState } from 'react'
-import { Save, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 import EditMapChunkModal from './EditMapChunkModal'
 import { useConfirm } from '../ConfirmContext'
 
 interface EditWorldProps {
   scenario: Scenario;
-  onSave: () => void;
   onUpdateScenario: (updated: Scenario) => void;
   onOpenMapEditor: (filename: string) => void;
 }
 
-const EditWorld: React.FC<EditWorldProps> = ({ 
-  scenario, 
-  onSave, 
+const EditWorld: React.FC<EditWorldProps> = ({
+  scenario,
   onUpdateScenario,
   onOpenMapEditor
 }) => {
@@ -68,10 +66,6 @@ const EditWorld: React.FC<EditWorldProps> = ({
 
   return (
     <div className="main-area">
-      <div className="toolbar">
-        <button onClick={onSave}><Save size={16} /> Save Changes</button>
-      </div>
-
       <h2>Map Chunks</h2>
       <p style={{ color: '#888', marginBottom: '20px' }}>Manage the layout of your world by placing map files on the global grid.</p>
 
