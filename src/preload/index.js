@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('electron', {
   listFiles: (dirPath) => ipcRenderer.invoke('list-files', dirPath),
   openInExplorer: (dirPath) => ipcRenderer.invoke('open-in-explorer', dirPath),
   runProject: (projectDir, runtimeCode) => ipcRenderer.invoke('run-project', projectDir, runtimeCode),
-  buildProject: (projectDir, runtimeCode, projectName) => ipcRenderer.invoke('build-project', projectDir, runtimeCode, projectName),
+  buildProject: (projectDir, runtimeCode, projectName, projectVersion) => ipcRenderer.invoke('build-project', projectDir, runtimeCode, projectName, projectVersion),
   getTemplates: () => ipcRenderer.invoke('get-templates'),
   getRuntimes: () => ipcRenderer.invoke('get-runtimes'),
   getRecentProjects: () => ipcRenderer.invoke('get-recent-projects'),

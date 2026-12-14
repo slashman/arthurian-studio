@@ -126,7 +126,7 @@ function App() {
     const projectName = projectData.project.projectName || filePath.split(/[/\\]/).pop()?.replace('.arthurian', '') || 'Untitled';
 
     try {
-        const resultPath = await window.electron.buildProject(projectDir, projectData.project.runtimeCode, projectName);
+        const resultPath = await window.electron.buildProject(projectDir, projectData.project.runtimeCode, projectName, projectData.project.projectVersion);
         if (resultPath) {
             showAlert(`Project built successfully at:\n${resultPath}`);
         }

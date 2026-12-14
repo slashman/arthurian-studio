@@ -11,6 +11,7 @@ export interface ArthurianProject {
   templateCode?: string;
   templateVersion?: string;
   runtimeCode?: string;
+  projectVersion?: string;
   studioVersion: string;
   arthurianVersion: string;
   appearancesFile: string;

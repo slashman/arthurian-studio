@@ -453,7 +453,7 @@ ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
     }
 })
 
-ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectName) => {
+ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectName, projectVersion) => {
     const sendStatus = (status) => {
         if (!event.sender.isDestroyed()) {
             event.sender.send('build-status', status)
@@ -480,7 +480,7 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
         
         const pkgJson = {
             name: projectName.toLowerCase().replace(/\s+/g, '-'),
-            version: '1.0.0',
+            version: projectVersion || '0.1.0',
             main: 'main.js'
         }
         fs.writeFileSync(path.join(buildStagingDir, 'package.json'), JSON.stringify(pkgJson, null, 2))
@@ -544,7 +544,7 @@ async function runBuild() {
     const { packager } = await import(pathToFileURL(packagerEntry).href);
 
     const args = process.argv.slice(2);
-    const [buildStagingDir, projectName, platform, arch, outputDir, electronVersion] = args;
+    const [buildStagingDir, projectName, platform, arch, outputDir, electronVersion, appVersion] = args;
 
     log('Starting build for ' + projectName);
     writeStatus({ state: 'started', projectName });
@@ -561,6 +561,7 @@ async function runBuild() {
             asar: true,
             prune: false,
             electronVersion: electronVersion,
+            appVersion: appVersion,
             quiet: true
         });
 
@@ -604,7 +605,8 @@ runBuild();
                 process.platform,
                 process.arch,
                 outputDir,
-                process.versions.electron
+                process.versions.electron,
+                projectVersion || '0.1.0'
             ]
 
             console.log(`[Build] Spawning: ${nodePath} ${args.join(' ')}`)

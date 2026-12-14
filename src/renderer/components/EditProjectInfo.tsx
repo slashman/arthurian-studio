@@ -58,6 +58,15 @@ const EditProjectInfo: React.FC<EditProjectInfoProps> = ({ onDirty }) => {
             />
           </div>
           <div className="form-group" style={{ marginBottom: '15px' }}>
+            <label>Project Version</label>
+            <input
+              type="text"
+              value={project.projectVersion || ''}
+              onChange={(e) => updateField('projectVersion', e.target.value)}
+              placeholder="0.1.0"
+            />
+          </div>
+          <div className="form-group" style={{ marginBottom: '15px' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                <Play size={14} /> Runtime
             </label>
