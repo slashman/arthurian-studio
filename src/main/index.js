@@ -407,6 +407,12 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
     fs.writeFileSync(indexPath, indexContent, 'utf8');
 }
 
+ipcMain.handle('open-in-explorer', async (event, dirPath) => {
+    const { shell } = require('electron')
+    const err = await shell.openPath(dirPath)
+    return err === ''
+})
+
 ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
     try {
         const tmpDir = path.join(app.getPath('temp'), 'arthurian-run-tmp')

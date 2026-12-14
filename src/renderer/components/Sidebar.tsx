@@ -39,11 +39,6 @@ const Sidebar: React.FC<SidebarProps> = ({
           <div style={{ fontWeight: 'bold', fontSize: '1rem', color: '#fff', marginBottom: '4px' }}>
               {projectInfo?.name || 'Arthurian Studio'}
           </div>
-          {projectInfo && (
-              <div style={{ fontSize: '0.7rem', color: '#858585', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {projectInfo.path}
-              </div>
-          )}
       </div>
       
       <div style={{ flexGrow: 1, overflowY: 'auto' }}>
@@ -52,7 +47,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             className={`sidebar-item ${activeTab === 'scenario' ? 'active' : ''}`}
             onClick={() => onSelectTab('scenario')}
           >
-            <FileText size={16} /> Scenario
+            <FileText size={16} /> Project
           </div>
 
           {/* Creatures Header */}

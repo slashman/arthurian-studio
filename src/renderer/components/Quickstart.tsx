@@ -86,7 +86,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
           Dialogue-based story sequences triggered by events or NPC interactions.
         </SectionLink>
 
-        <SectionLink icon={FileText} label="8. Scenario" tab="scenario">
+        <SectionLink icon={FileText} label="8. Project" tab="scenario">
           The entry point of your game. Set the <strong>Starting Position</strong>, <strong>Time</strong>, and <strong>Initial Party</strong>.
         </SectionLink>
 

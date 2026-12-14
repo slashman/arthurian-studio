@@ -76,7 +76,14 @@ const EditProjectInfo: React.FC<EditProjectInfoProps> = ({ onDirty }) => {
             <label>Project Path</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#858585', padding: '8px', backgroundColor: '#1e1e1e', borderRadius: '4px' }}>
               <Folder size={14} />
-              <span style={{ fontSize: '0.9rem', wordBreak: 'break-all' }}>{projectDir}</span>
+              <span style={{ fontSize: '0.9rem', wordBreak: 'break-all', flexGrow: 1 }}>{projectDir}</span>
+              <button
+                type="button"
+                onClick={() => window.electron.openInExplorer(projectDir)}
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                Open in Explorer
+              </button>
             </div>
           </div>
           <div className="form-group" style={{ marginTop: '10px' }}>
