@@ -439,6 +439,7 @@ ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
               contextIsolation: true
             }
           })
+          runWindow.setMenu(null)
           runWindow.loadURL(`http://localhost:${port}`)
           runWindow.on('closed', () => {
             runWindow = null
