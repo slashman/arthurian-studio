@@ -114640,9 +114640,12 @@ class Mob {
         var item = this.world.getItemAt(this.x + dx, this.y + dy, this.z);
         if (item) {
             const pickedQuantity = item.quantity;
+            // addItem() (via setItemAtSlot) deletes item.x/y/z once the item is held, so the
+            // chunk it came from must be captured before that, not looked up afterward.
+            const itemChunk = item.container;
             const added = this.addItem(item);
             if (added) {
-                this.world.removeItem(item);
+                itemChunk.removeItem(item);
                 if (item.quantity === 1) {
                     this.reportAction("Got a " + item.def.name);
                 }
@@ -115550,7 +115553,7 @@ window.OAX6 = {
     AppearanceFactory,
     PlayerStateMachine,
     ObjectFactory,
-    version: '0.11.0'
+    version: '0.12.0'
 };
 module.exports = OAX6;
 
@@ -116278,6 +116281,8 @@ const PlayerStateMachine = {
             return;
         }
         OAX6.UI.modeLabel.text = 'Exploration';
+        // Drop the last battle line ("Mob: action"), it is stale once combat is over
+        OAX6.UI.clearMessage();
         this.switchState(PlayerStateMachine.WORLD);
         this.player.world.activateAll();
         OAX6.UI.activeMob = this.player;
@@ -116549,6 +116554,12 @@ const skyboxMargin = 15;
 const SkyBox = {
     init(game, layer) {
         this.game = game;
+        // Disabled unless the scenario opts in with "config": { "showSkybox": true }
+        const scenarioInfo = game.cache.getJSON('scenario');
+        this.enabled = !!(scenarioInfo && scenarioInfo.config && scenarioInfo.config.showSkybox);
+        if (!this.enabled) {
+            return;
+        }
         this.skyboxLayer = this.game.add.group(layer);
         this.skyboxLayer.name = 'Skybox.skyboxLayer';
         this.skyBack = this.game.add.graphics(skyboxPosition.x, skyboxPosition.y, this.skyboxLayer);
@@ -116570,6 +116581,9 @@ const SkyBox = {
         this.skyBack.mask = this.mask;
     },
     render() {
+        if (!this.enabled) {
+            return;
+        }
         const currentMinuteOfDay = OAX6.UI.player.world.currentMinuteOfDay;
         const currentHourOfDay = currentMinuteOfDay / 60;
         const currentMinuteOfHour = ((currentMinuteOfDay % 60) / 60) * 100;
@@ -116904,6 +116918,11 @@ const UI = {
             }
         }
         this.modeLabel.anchor.set(0.5);
+        // Hidden unless the scenario opts in with "config": { "showModeLabel": true }
+        const scenarioConfig = (this.game.cache.getJSON('scenario') || {}).config || {};
+        this.modeLabel.visible = !!scenarioConfig.showModeLabel;
+        // Debug overlays (e.g. the "State N" label), hidden unless "config": { "showDebugInfo": true }
+        this.stateLabel.visible = !!scenarioConfig.showDebugInfo;
         SkyBox.init(this.game, this.UILayer);
         PartyStatus.init(this.game, this.UILayer);
         BookPanel.init(this.game, this.UILayer);
@@ -117124,7 +117143,9 @@ const UI = {
         this.floorLayers[entity.z][layerName].add(entity.sprite);
     },
     removeItemSprite: function (item) {
-        this.floorLayers[item.z].floorLayer.remove(item.sprite);
+        // item.z is deleted once the item is picked up (setItemAtSlot), but item.chunkZ
+        // (set when the item was added to its chunk) holds the same value and survives.
+        this.floorLayers[item.chunkZ].floorLayer.remove(item.sprite);
         item.sprite.visible = false;
     },
     playProjectileAnimation: function (flyType, appearance, fromX, fromY, toX, toY) {
@@ -118912,7 +118933,6 @@ module.exports = {
         else if (Storage.saveGameExists()) {
             OAX6.runner.loadGame(this.game);
         }
-        OAX6.UI.showMessage("Welcome to OAX6 - Press F for Fullscreen");
     }
 };
 
