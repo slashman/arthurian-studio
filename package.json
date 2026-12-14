@@ -47,15 +47,6 @@
       "category": "public.app-category.developer-tools",
       "target": [
         "dir"
-      ],
-      "extraFiles": [
-        {
-          "from": "testProject",
-          "to": "../../testProject",
-          "filter": [
-            "**/*"
-          ]
-        }
       ]
     },
     "publish": null,
@@ -64,15 +55,6 @@
       "target": [
         "nsis",
         "zip"
-      ],
-      "extraFiles": [
-        {
-          "from": "testProject",
-          "to": "testProject",
-          "filter": [
-            "**/*"
-          ]
-        }
       ]
     }
   },

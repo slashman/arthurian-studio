@@ -16,7 +16,7 @@ npm run preview   # run the production build
 npm run dist      # build + electron-builder (NSIS/zip on Windows, dir on mac) into dist/
 ```
 
-There is no test suite, linter, or `tsconfig.json`; the renderer's TypeScript is only transpiled by Vite, so type errors are not caught by the build. `testProject/testProject.arthurian` is the sample project to open when checking changes by hand.
+There is no test suite, linter, or `tsconfig.json`; the renderer's TypeScript is only transpiled by Vite, so type errors are not caught by the build. To check changes by hand, create a project from the `lawOfVirtue` template (File > New Project) and open it.
 
 ## Architecture
 

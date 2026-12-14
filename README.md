@@ -44,9 +44,10 @@ The project follows an Electron + React (Vite) structure:
 
 ## Project Data
 
-A sample project is included in the `testProject` directory. This can be used to test the editor's features. It includes:
+Create a new project from one of the bundled templates (`lawOfVirtue` is a full demo, `empty` is a blank starting point). A project contains:
 - `data/`: JSON files for appearances, items, mob types, etc.
 - `res/`: Image resources for tilesets and sprites.
+- `maps/`: Tiled JSON map chunks.
 
 ## Technical Details
 
