@@ -453,7 +453,49 @@ ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
     }
 })
 
-ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectName, projectVersion) => {
+// Wraps a square PNG as a platform icon file (ICO/ICNS can both embed PNG data directly).
+// Returns the written path, or null if the PNG is unusable for this platform.
+function convertPngToPlatformIcon(pngPath, platform, outDir) {
+    const png = fs.readFileSync(pngPath)
+    const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    if (png.length < 24 || !png.subarray(0, 8).equals(sig)) return null
+    const w = png.readUInt32BE(16)
+    const h = png.readUInt32BE(20)
+    if (w !== h) return null
+
+    if (platform === 'win32') {
+        if (w > 256) return null
+        const header = Buffer.alloc(22)
+        header.writeUInt16LE(1, 2)              // type: icon
+        header.writeUInt16LE(1, 4)              // image count
+        header[6] = w === 256 ? 0 : w           // width (0 means 256)
+        header[7] = h === 256 ? 0 : h
+        header.writeUInt16LE(1, 10)             // planes
+        header.writeUInt16LE(32, 12)            // bits per pixel
+        header.writeUInt32LE(png.length, 14)    // image size
+        header.writeUInt32LE(22, 18)            // image offset
+        const out = path.join(outDir, 'arthurian-game-icon.ico')
+        fs.writeFileSync(out, Buffer.concat([header, png]))
+        return out
+    }
+    if (platform === 'darwin') {
+        const types = { 128: 'ic07', 256: 'ic08', 512: 'ic09', 1024: 'ic10' }
+        const type = types[w]
+        if (!type) return null
+        const chunk = Buffer.alloc(8)
+        chunk.write(type, 0, 'ascii')
+        chunk.writeUInt32BE(8 + png.length, 4)
+        const head = Buffer.alloc(8)
+        head.write('icns', 0, 'ascii')
+        head.writeUInt32BE(8 + chunk.length + png.length, 4)
+        const out = path.join(outDir, 'arthurian-game-icon.icns')
+        fs.writeFileSync(out, Buffer.concat([head, chunk, png]))
+        return out
+    }
+    return null
+}
+
+ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectName, projectVersion, projectIcon) => {
     const sendStatus = (status) => {
         if (!event.sender.isDestroyed()) {
             event.sender.send('build-status', status)
@@ -466,6 +508,19 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
     const buildStagingDir = path.join(app.getPath('temp'), `arthurian-build-${buildId}`)
     
     try {
+        // A project-supplied icon must be valid; fail before doing any work rather than silently using the default
+        let projectIconFile = null
+        if (projectIcon && (process.platform === 'win32' || process.platform === 'darwin')) {
+            const projectIconPath = path.join(projectDir, projectIcon)
+            if (!fs.existsSync(projectIconPath)) {
+                throw new Error(`Game icon "${projectIcon}" was not found. Choose another icon or clear it in Project Information.`)
+            }
+            projectIconFile = convertPngToPlatformIcon(projectIconPath, process.platform, app.getPath('temp'))
+            if (!projectIconFile) {
+                throw new Error(`Game icon "${projectIcon}" is not usable. It must be a square PNG: up to 256px for Windows, 128/256/512/1024px for macOS.`)
+            }
+        }
+
         const { canceled, filePaths } = await dialog.showOpenDialog({
             properties: ['openDirectory', 'createDirectory'],
             title: 'Select Build Output Directory'
@@ -481,13 +536,19 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
         const pkgJson = {
             name: projectName.toLowerCase().replace(/\s+/g, '-'),
             version: projectVersion || '0.1.0',
+            description: projectName,
+            // @electron/packager needs an author to fill in the Windows exe metadata (set when an icon is applied)
+            author: projectName,
             main: 'main.js'
         }
         fs.writeFileSync(path.join(buildStagingDir, 'package.json'), JSON.stringify(pkgJson, null, 2))
 
         const mainJs = `
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, Menu } = require('electron')
 const path = require('path')
+
+// No application menu (also covers macOS, where setMenu has no effect)
+Menu.setApplicationMenu(null)
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -544,7 +605,7 @@ async function runBuild() {
     const { packager } = await import(pathToFileURL(packagerEntry).href);
 
     const args = process.argv.slice(2);
-    const [buildStagingDir, projectName, platform, arch, outputDir, electronVersion, appVersion] = args;
+    const [buildStagingDir, projectName, platform, arch, outputDir, electronVersion, appVersion, iconPath] = args;
 
     log('Starting build for ' + projectName);
     writeStatus({ state: 'started', projectName });
@@ -562,6 +623,7 @@ async function runBuild() {
             prune: false,
             electronVersion: electronVersion,
             appVersion: appVersion,
+            ...(iconPath ? { icon: iconPath } : {}),
             quiet: true
         });
 
@@ -598,6 +660,11 @@ runBuild();
                 )
             }
             
+            // Packager wants .ico on Windows and .icns on macOS; Linux needs none
+            const iconFile = process.platform === 'win32' ? 'icon.ico' : process.platform === 'darwin' ? 'icon.icns' : null
+            const candidateIcon = iconFile ? getAssetPath(path.join('build', iconFile)) : null
+            const buildIconPath = projectIconFile || (candidateIcon && fs.existsSync(candidateIcon) ? candidateIcon : null)
+
             const args = [
                 utilityPath,
                 buildStagingDir,
@@ -606,7 +673,8 @@ runBuild();
                 process.arch,
                 outputDir,
                 process.versions.electron,
-                projectVersion || '0.1.0'
+                projectVersion || '0.1.0',
+                buildIconPath || ''
             ]
 
             console.log(`[Build] Spawning: ${nodePath} ${args.join(' ')}`)

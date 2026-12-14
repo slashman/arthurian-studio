@@ -35,7 +35,9 @@
     ],
     "extraResources": [
       "runtimes/**/*",
-      "templates/**/*"
+      "templates/**/*",
+      "build/icon.ico",
+      "build/icon.icns"
     ],
     "asarUnpack": [
       "node_modules/**/*"
