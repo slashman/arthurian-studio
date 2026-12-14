@@ -5,6 +5,9 @@ export interface ScenarioConfig {
   chunksWidth: number;
   chunksHeight: number;
   windowTitle: string;
+  showSkybox?: boolean;
+  showModeLabel?: boolean;
+  showDebugInfo?: boolean;
 }
 
 export interface ScenarioPosition {

@@ -5,6 +5,9 @@
     "chunkSize": 64,
     "chunksWidth": 1,
     "chunksHeight": 1,
+    "showSkybox": false,
+    "showModeLabel": false,
+    "showDebugInfo": false,
     "windowTitle": "New Arthurian Game"
   },
   "startingState": {

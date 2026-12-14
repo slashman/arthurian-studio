@@ -86,6 +86,29 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                 />
             </div>
             <div className="form-group">
+                <label>Display Options</label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 20px' }}>
+                    {([
+                        ['showSkybox', 'Show skybox'],
+                        ['showModeLabel', 'Show mode label'],
+                        ['showDebugInfo', 'Show debug info']
+                    ] as const).map(([field, label]) => (
+                        <label key={field} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', whiteSpace: 'nowrap', marginBottom: 0 }}>
+                            <input
+                                type="checkbox"
+                                style={{ width: 'auto', padding: 0, margin: 0 }}
+                                checked={!!scenario.config[field]}
+                                onChange={(e) => onUpdateScenario({
+                                    ...scenario,
+                                    config: { ...scenario.config, [field]: e.target.checked }
+                                })}
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </div>
+            </div>
+            <div className="form-group">
                 <label>Starting Minute of Day</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <input 
