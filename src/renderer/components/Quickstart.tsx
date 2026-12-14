@@ -36,7 +36,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </h1>
 
         <p style={{ fontSize: '1.1rem', marginBottom: '40px', color: '#aaa' }}>
-          OpenArthurianX6 (OAX6) follows a structured approach where you define the world, its inhabitants, and the rules of interaction before setting the scenario in motion.
+          OpenArthurianX6 (OAX6) follows a structured approach where you define the world, its inhabitants, and the rules of interaction before setting the game in motion.
         </p>
 
         <section style={{ background: '#1e1e1e', padding: '20px', borderRadius: '8px', border: '1px solid #333', marginBottom: '40px' }}>
@@ -45,7 +45,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
             <div style={{ background: '#252526', padding: '15px', borderRadius: '4px' }}>
               <h4 style={{ color: '#4ec9b0', marginTop: 0 }}>A. Use Foundations</h4>
-              <p style={{ fontSize: '0.85rem', color: '#999' }}>Focus on NPCs, Scenario, and Maps using existing assets.</p>
+              <p style={{ fontSize: '0.85rem', color: '#999' }}>Focus on NPCs, Project settings, and Maps using existing assets.</p>
             </div>
             <div style={{ background: '#252526', padding: '15px', borderRadius: '4px' }}>
               <h4 style={{ color: '#4ec9b0', marginTop: 0 }}>B. Extend Foundations</h4>
@@ -87,7 +87,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </SectionLink>
 
         <SectionLink icon={FileText} label="8. Project" tab="scenario">
-          The entry point of your game. Set the <strong>Starting Position</strong>, <strong>Time</strong>, and <strong>Initial Party</strong>.
+          The entry point and basic settings of your game. Set the <strong>Window Title</strong>, <strong>Display Options</strong> (skybox, mode label, debug info), <strong>Starting Position</strong>, <strong>Time</strong>, and <strong>Initial Party</strong>.
         </SectionLink>
 
         <div style={{ marginTop: '50px', paddingTop: '30px', borderTop: '1px solid #333', textAlign: 'center', color: '#666', fontSize: '0.9rem' }}>

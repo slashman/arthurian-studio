@@ -1,16 +1,16 @@
 # How to Create a Game Using OpenArthurianX6 (OAX6)
 
-OpenArthurianX6 (OAX6) follows a structured approach where you define the world, its inhabitants, and the rules of interaction before setting the scenario in motion.
+OpenArthurianX6 (OAX6) follows a structured approach where you define the world, its inhabitants, and the rules of interaction before setting the game in motion.
 
 Arthurian Studio is the primary tool for managing these definitions. Each module in the sidebar represents a core component of your game's data.
 
 ## Workflow Approaches
 
 ### A. Use the OAX6 Foundations Pack
-Focus on **NPCs**, **Scenario**, and **Maps**. Repurpose existing **Creatures** and **Items** to tell a new story using the built-in assets.
+Focus on **NPCs**, **Project** settings, and **Maps**. Repurpose existing **Creatures** and **Items** to tell a new story using the built-in assets.
 
 ### B. Extending the OAX6 Foundations Pack
-Define your own **Creatures**, **Items**, and **Interactables** to create a completely unique universe before building the world grid and scenario.
+Define your own **Creatures**, **Items**, and **Interactables** to create a completely unique universe before building the world grid and project settings.
 
 ### C. Create a Universe Pack
 Start with **Tilesets** and **Appearances** to create a completely unique universe before building Creatures. Items and Interactables.
@@ -106,8 +106,24 @@ Dialogue-based story sequences that can be triggered at game start or through NP
 
 ---
 
-## 8. Scenario
-Defines the entry point of your game.
+## 8. Project
+Defines the entry point of your game and its basic settings.
+- **Window Title**: The title of the game window.
+- **Display Options**: Toggle **Show skybox**, **Show mode label**, and **Show debug info** in the running game.
 - **Starting Minute**: The time of day when the game begins.
-- **Starting Position**: The [X, Y] coordinates and the specific **Scene** (Map) where the player appears.
+- **Starting Scene**: The cutscene played when the game starts.
+- **Starting Position**: The [X, Y] world coordinates where the player appears.
 - **Initial Party**: Use the **NPC Picker** to select which characters start in the player's party.
+
+### Project Information
+Open it from **Project > Project Info** in the menu.
+- **Project Name** and **Runtime**: The project's display name and the runtime it runs on.
+- **Project Path**: The project's folder on disk, with an **Open in Explorer** button to browse it.
+- **Metadata**: Read-only template, Studio, and Arthurian versions.
+
+---
+
+## Running and Building
+- **Run** (F5): Launches the game in a separate window for quick testing.
+- **Build** (Ctrl+B): Packages the game as a standalone application.
+- **Recent Projects**: The start screen lists your five most recent projects.
