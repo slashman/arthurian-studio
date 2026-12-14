@@ -191,8 +191,8 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
         {recentProjects.length > 0 && (
           <div style={{ marginTop: '50px', maxWidth: '600px', margin: '50px auto 0 auto', textAlign: 'left' }}>
             <h3 style={{ borderBottom: '1px solid #333', paddingBottom: '10px', marginBottom: '15px', color: '#888', fontSize: '0.9rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Recent Projects</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {recentProjects.map((path) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+              {recentProjects.slice(0, 5).map((path) => (
                 <div 
                   key={path}
                   onClick={() => onOpen(path)}

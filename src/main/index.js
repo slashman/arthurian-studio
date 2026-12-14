@@ -53,7 +53,7 @@ function addRecentProject(filePath) {
         // Add to front
         recent.unshift(filePath);
         // Keep only top 10
-        recent = recent.slice(0, 10);
+        recent = recent.slice(0, 5);
         fs.writeFileSync(getRecentProjectsFile(), JSON.stringify(recent), 'utf8');
     } catch (e) {
         console.error('Failed to save recent project:', e);
@@ -71,6 +71,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    title: `Arthurian Studio v${app.getVersion()}`,
+    icon: path.join(__dirname, '../../build/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       nodeIntegration: false,
@@ -83,6 +85,9 @@ function createWindow() {
   } else {
     win.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
+
+  // Keep the versioned title; don't let index.html's <title> overwrite it
+  win.on('page-title-updated', (e) => e.preventDefault())
 
   createMenu(win)
 }
