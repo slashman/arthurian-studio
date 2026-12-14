@@ -416,9 +416,14 @@
 	{
 		"id": "dupre",
 		"name": "Dupre",
-		"type": "man2",
+		"type": "dupre",
 		"alignment": "player",
-		"weapon": "sword"
+		"weapon": "sword",
+		"dialog": [
+			{ "key": "greeting", "dialog": "Well met, Avatar!" },
+			{ "key": "bye", "dialog": "Farewell." },
+			{ "key": "unknown", "dialog": "I cannot help you with that." }
+		]
 	},
 	{
 		"id": "asteroth",

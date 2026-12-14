@@ -54,6 +54,16 @@
 		"portrait": "portraitShamino"
 	},
 	{
+		"id": "dupre",
+		"appearance": "man2",
+		"name": "Dupre",
+		"hp": 200,
+		"damage": 3,
+		"defense": 0,
+		"speed": 5,
+		"corpse": "manCorpse"
+	},
+	{
 		"id": "corvus",
 		"appearance": "man2",
 		"name": "Corvus",
