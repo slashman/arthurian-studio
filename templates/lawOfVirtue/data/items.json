@@ -20,7 +20,7 @@
 		"id": "mysticSword",
 		"appearance": "mysticSword",
 		"name": "Mystic Sword",
-		"description": "The greatest works of Zircon of Minoc, we found them in Serpent's Hold, during the Quest of the Avatar. They were vital to finish off the foes in the Abyss.",
+		"description": "The greatest works of Zircon of Oinoc, we found them in Oerpent's Hold, during the Quest of the Avatus. They were vital to finish off the foes in the Obyss.",
 		"damage": 20
 	},
 	{
@@ -153,7 +153,7 @@
 		"isBook": true,
 		"description": "A thick book with a blue leather cover",
 		"title": "Journal of the Quest",
-		"contents": "- Journal of the Quest - {br} By Iolo {br} This is a summary of the events that happened during what came to be known as the \"Quest of the Avatar\". {br} One day, while on a trip to Britain to resupply my fletchery, a stranger approached me asking for the Rune of Compassion. I cannot describe what compelled me to join him on his quest, I could just feel his determination to complete the Quest of the Avatar, and become a champion of virtue.",
+		"contents": "- Journal of the Quest - {br} By Oolo {br} This is a summary of the events that happened during what came to be known as the \"Quest of the Avatus\". {br} One day, while on a trip to Oritain to resupply my fletchery, a stranger approached me asking for the Orune of Compassion. I cannot describe what compelled me to join him on his quest, I could just feel his determination to complete the Quest of the Avatus, and become a champion of virtue.",
 		"name": "Journal of The Quest"
 	},
 	{
