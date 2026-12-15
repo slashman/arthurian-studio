@@ -15,7 +15,7 @@
     { "key": "pixeled", "type": "bitmapFont", "textureUrl": "font.png", "atlasUrl": "font.fnt" },
     { "key": "containerMedium", "type": "image", "url": "containerMedium.png" },
     { "key": "mobContainer", "type": "image", "url": "mobContainer.png" },
-    { "key": "backpackContainer", "type": "image", "url": "backpack_test.png" },
+    { "key": "backpackContainer", "type": "image", "url": "backpack.png" },
     { "key": "gravestone", "type": "image", "url": "gravestone.png" },
     { "key": "grayFont", "type": "bitmapFont", "textureUrl": "grayFont.png", "atlasUrl": "font.fnt" },
     { "key": "dark", "type": "bitmapFont", "textureUrl": "darkFont.png", "atlasUrl": "font.fnt" },
