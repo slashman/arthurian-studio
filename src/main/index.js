@@ -86,6 +86,15 @@ function createWindow() {
     win.loadFile(path.join(__dirname, '../renderer/index.html'))
   }
 
+  // DevTools for development builds only (the View menu that used to offer them is gone)
+  if (!app.isPackaged) {
+    win.webContents.on('before-input-event', (e, input) => {
+      if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))) {
+        win.webContents.toggleDevTools()
+      }
+    })
+  }
+
   // Keep the versioned title; don't let index.html's <title> overwrite it
   win.on('page-title-updated', (e) => e.preventDefault())
 
@@ -355,6 +364,70 @@ function getRuntimePath(runtimeCode) {
     return getAssetPath(`runtimes/${runtimeDir}`)
 }
 
+// Injected into every assembled game's index.html (Run and Build) so runtime errors are visible
+// on screen instead of disappearing into a console nobody can open.
+const ERROR_OVERLAY_SCRIPT = `
+(function () {
+  var box = null, list = null, count = 0;
+  function ensure() {
+    if (box) return true;
+    var root = document.body || document.documentElement;
+    if (!root) return false;
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:45%;overflow:auto;z-index:2147483647;background:rgba(120,0,0,0.92);color:#fff;font:12px/1.4 monospace;padding:8px 12px;border-top:2px solid #ff6b6b;white-space:pre-wrap;';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;gap:8px;margin-bottom:6px;font-weight:bold;';
+    var title = document.createElement('span');
+    title.textContent = 'Game error';
+    title.style.flexGrow = '1';
+    var copy = document.createElement('button');
+    copy.textContent = 'Copy';
+    copy.onclick = function () { try { navigator.clipboard.writeText(list.innerText); } catch (e) {} };
+    var close = document.createElement('button');
+    close.textContent = 'Dismiss';
+    close.onclick = function () { box.style.display = 'none'; };
+    bar.appendChild(title); bar.appendChild(copy); bar.appendChild(close);
+    list = document.createElement('div');
+    box.appendChild(bar); box.appendChild(list);
+    root.appendChild(box);
+    return true;
+  }
+  function report(text) {
+    if (count > 50) return;
+    count++;
+    if (!ensure()) { setTimeout(function () { report(text); }, 100); return; }
+    box.style.display = 'block';
+    var item = document.createElement('div');
+    item.style.cssText = 'margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.2);padding-bottom:4px;';
+    item.textContent = text;
+    list.appendChild(item);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) { report('Failed to load: ' + (t.src || t.href)); return; }
+    report((e.message || 'Error') + (e.filename ? '\\n  at ' + e.filename + ':' + e.lineno + ':' + e.colno : '') + (e.error && e.error.stack ? '\\n' + e.error.stack : ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    report('Unhandled promise rejection: ' + (r && r.stack ? r.stack : String(r)));
+  });
+  var origError = console.error;
+  console.error = function () {
+    try { report(Array.prototype.map.call(arguments, function (a) { return a && a.stack ? a.stack : String(a); }).join(' ')); } catch (e) {}
+    return origError.apply(console, arguments);
+  };
+  // Phaser reports failed asset loads as warnings
+  var origWarn = console.warn;
+  console.warn = function () {
+    try {
+      var msg = Array.prototype.map.call(arguments, String).join(' ');
+      if (/error loading|failed to load|could not load|unable to load/i.test(msg)) report(msg);
+    } catch (e) {}
+    return origWarn.apply(console, arguments);
+  };
+})();
+`
+
 async function assembleProject(projectDir, runtimeCode, targetDir) {
     const runtimeSrc = getRuntimePath(runtimeCode)
     
@@ -408,7 +481,9 @@ async function assembleProject(projectDir, runtimeCode, targetDir) {
     // Here we need to customize the runtime by replacing stuff, initially in index.html we need to inject the window name
     const indexPath = path.join(targetDir, 'index.html');
     const scenarioData = JSON.parse(fs.readFileSync(path.join(targetDir, 'scenario', 'scenario.json')));
-    const indexContent = fs.readFileSync(indexPath, 'utf8').replace(/<title>.*?<\/title>/, '<title>' + scenarioData.config.windowTitle + '</title>');
+    const indexContent = fs.readFileSync(indexPath, 'utf8')
+        .replace(/<title>.*?<\/title>/, '<title>' + scenarioData.config.windowTitle + '</title>')
+        .replace('<head>', '<head><script>' + ERROR_OVERLAY_SCRIPT + '</script>');
     fs.writeFileSync(indexPath, indexContent, 'utf8');
 }
 
@@ -440,6 +515,22 @@ ipcMain.handle('run-project', async (event, projectDir, runtimeCode) => {
             }
           })
           runWindow.setMenu(null)
+          // Surface problems that happen outside the page's own JS (crashes, load failures)
+          runWindow.webContents.on('render-process-gone', (e, details) => {
+            dialog.showErrorBox('Game crashed', 'The game process ended unexpectedly: ' + details.reason)
+          })
+          runWindow.webContents.on('did-fail-load', (e, code, desc, url, isMainFrame) => {
+            if (isMainFrame) dialog.showErrorBox('Game failed to load', desc + ' (' + url + ')')
+          })
+          runWindow.webContents.on('console-message', (e, level, message, line, source) => {
+            if (level >= 3) console.error(`[Game] ${message} (${source}:${line})`)
+          })
+          // F12 / Ctrl+Shift+I open DevTools for the running game (the menu that normally offers it is hidden)
+          runWindow.webContents.on('before-input-event', (e, input) => {
+            if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))) {
+              runWindow.webContents.toggleDevTools()
+            }
+          })
           runWindow.loadURL(`http://localhost:${port}`)
           runWindow.on('closed', () => {
             runWindow = null
@@ -556,7 +647,7 @@ ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectNa
         fs.writeFileSync(path.join(buildStagingDir, 'package.json'), JSON.stringify(pkgJson, null, 2))
 
         const mainJs = `
-const { app, BrowserWindow, Menu } = require('electron')
+const { app, BrowserWindow, Menu, dialog } = require('electron')
 const path = require('path')
 
 // No application menu (also covers macOS, where setMenu has no effect)
@@ -572,8 +663,19 @@ function createWindow() {
     }
   })
   win.setMenu(null)
+  // Surface problems outside the page's own JS (the page shows its own in-game error overlay)
+  win.webContents.on('render-process-gone', (e, details) => {
+    dialog.showErrorBox('Game crashed', 'The game process ended unexpectedly: ' + details.reason)
+  })
+  win.webContents.on('did-fail-load', (e, code, desc, url, isMainFrame) => {
+    if (isMainFrame) dialog.showErrorBox('Game failed to load', desc + ' (' + url + ')')
+  })
   win.loadFile(path.join(__dirname, 'index.html'))
 }
+
+process.on('uncaughtException', (err) => {
+  dialog.showErrorBox('Unexpected error', String(err && err.stack ? err.stack : err))
+})
 
 app.whenReady().then(createWindow)
 
