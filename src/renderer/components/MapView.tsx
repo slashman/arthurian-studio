@@ -106,10 +106,29 @@ const MapView: React.FC<MapViewProps> = ({ mapData, tilesetPaths, visibleLayers,
         });
       } else if (layer.type === 'objectgroup') {
         (layer.objects || []).forEach((obj: any) => {
-          if (!obj.gid || !obj.visible) return;
+          if (obj.visible === false) return;
 
-          const ts = getTilesetForGid(obj.gid);
-          if (!ts || !images[ts.name]) return;
+          // Objects with no drawable tile (e.g. a Sign whose appearance is "blank") would be
+          // invisible and impossible to find, so mark their cell with a labelled placeholder.
+          const ts = obj.gid ? getTilesetForGid(obj.gid) : null;
+          if (!ts || !images[ts.name]) {
+            if (obj.gid && !ts) return;
+            const px = obj.x;
+            const py = obj.y - (obj.height || tileheight);
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 0, 255, 0.25)';
+            ctx.fillRect(px, py, tilewidth, tileheight);
+            ctx.strokeStyle = '#ff00ff';
+            ctx.lineWidth = 1 / zoom;
+            ctx.strokeRect(px + 0.5 / zoom, py + 0.5 / zoom, tilewidth - 1 / zoom, tileheight - 1 / zoom);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `${Math.max(6, tileheight * 0.6)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((obj.type || '?').charAt(0).toUpperCase(), px + tilewidth / 2, py + tileheight / 2);
+            ctx.restore();
+            return;
+          }
 
           const localId = obj.gid - ts.firstgid;
           const columns = ts.columns || Math.floor(ts.imagewidth / ts.tilewidth);
