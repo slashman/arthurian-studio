@@ -11,8 +11,8 @@ Arthurian Studio is a specialized editor for RPG game assets, built with Electro
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/Slashie/arthurianStudio.git
-cd arthurianStudio
+git clone https://github.com/slashman/arthurian-studio.git
+cd arthurian-studio
 ```
 
 ### 2. Install dependencies

@@ -61,5 +61,10 @@
   "keywords": [],
   "author": "slashie <slash@slashware.net>",
   "license": "MIT",
-  "description": "A tool to create games using OpenArthurianX6"
+  "description": "A tool to create games using OpenArthurianX6",
+  "homepage": "https://openarthuriancom.wordpress.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/slashman/arthurian-studio.git"
+  }
 }
