@@ -59,7 +59,7 @@
     }
   },
   "keywords": [],
-  "author": "",
+  "author": "slashie <slash@slashware.net>",
   "license": "MIT",
-  "description": ""
+  "description": "A tool to create games using OpenArthurianX6"
 }
