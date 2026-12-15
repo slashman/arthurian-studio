@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 import NPCPickerModal from './NPCPickerModal'
 import { useAlert } from '../AlertContext'
+import { useProject } from '../ProjectContext'
 
 interface EditScenarioProps {
   scenario: Scenario;
@@ -14,6 +15,7 @@ const EditScenario: React.FC<EditScenarioProps> = ({
   onUpdateScenario
 }) => {
   const showAlert = useAlert();
+  const { projectData } = useProject();
   const [showNPCPicker, setShowNPCPicker] = useState(false);
 
   if (!scenario) {
@@ -120,6 +122,19 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                         {Math.floor(scenario.startingState.minuteOfDay / 60)}:{(scenario.startingState.minuteOfDay % 60).toString().padStart(2, '0')}
                     </span>
                 </div>
+            </div>
+            <div className="form-group">
+                <label>Player Character</label>
+                <select
+                    style={{ width: '100%', backgroundColor: '#3c3c3c', color: 'white', border: '1px solid #555', padding: '6px' }}
+                    value={scenario.startingState.player || ''}
+                    onChange={(e) => updateStartingState('player', e.target.value || undefined)}
+                >
+                    <option value="">(Default)</option>
+                    {(projectData?.data.npcs || []).map(npc => (
+                        <option key={npc.id} value={npc.id}>{npc.name} ({npc.id})</option>
+                    ))}
+                </select>
             </div>
             <div className="form-group">
                 <label>Starting Scene</label>

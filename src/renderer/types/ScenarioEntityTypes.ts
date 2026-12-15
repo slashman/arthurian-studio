@@ -20,6 +20,7 @@ export interface ScenarioStartingPartyMember {
 }
 
 export interface ScenarioStartingState {
+  player?: string;
   minuteOfDay: number;
   party: ScenarioStartingPartyMember[];
   scene: string;
