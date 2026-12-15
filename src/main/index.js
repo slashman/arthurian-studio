@@ -495,6 +495,18 @@ function convertPngToPlatformIcon(pngPath, platform, outDir) {
     return null
 }
 
+// Ships the project's CREDITS.md (attribution for template assets) next to the built game
+function copyCreditsToBuild(projectDir, artifactDir) {
+    try {
+        const credits = path.join(projectDir, 'CREDITS.md')
+        if (fs.existsSync(credits) && fs.statSync(artifactDir).isDirectory()) {
+            fs.copyFileSync(credits, path.join(artifactDir, 'CREDITS.md'))
+        }
+    } catch (e) {
+        console.warn('[Build] Could not copy CREDITS.md:', e.message)
+    }
+}
+
 ipcMain.handle('build-project', async (event, projectDir, runtimeCode, projectName, projectVersion, projectIcon) => {
     const sendStatus = (status) => {
         if (!event.sender.isDestroyed()) {
@@ -735,6 +747,7 @@ runBuild();
                 if (finalStatus && finalStatus.state === 'success' && finalStatus.artifactPath && fs.existsSync(finalStatus.artifactPath)) {
                     sendStatus('Build complete!')
                     try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch (e) {}
+                    copyCreditsToBuild(projectDir, finalStatus.artifactPath)
                     resolve(finalStatus.artifactPath)
                 } else {
                     let logContent = fs.existsSync(logFilePath) ? fs.readFileSync(logFilePath, 'utf8') : 'No log found.'
@@ -751,6 +764,7 @@ runBuild();
                         const foundPath = path.join(outputDir, found)
                         sendStatus('Build complete!')
                         try { fs.rmSync(buildStagingDir, { recursive: true, force: true }) } catch (e) {}
+                        copyCreditsToBuild(projectDir, foundPath)
                         resolve(foundPath)
                     } else {
                         reject(new Error(`Build failed or artifact not found.\n\nError: ${errorContent}\n\nLast Log:\n${logContent.split('\n').slice(-5).join('\n')}`))
