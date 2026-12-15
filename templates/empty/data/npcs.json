@@ -1,8 +1,8 @@
 [
   {
-    "id": "avatar",
-    "name": "Avatar",
-    "type": "avatar",
+    "id": "avatus",
+    "name": "Avatus",
+    "type": "avatus",
     "alignment": "player",
     "backpack": "backpack",
     "items": []

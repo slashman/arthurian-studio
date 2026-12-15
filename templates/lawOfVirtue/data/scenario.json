@@ -10,6 +10,7 @@
     "showDebugInfo": false
   },
   "startingState": {
+    "player": "avatus",
     "minuteOfDay": 600,
     "party": [],
     "scene": "introduction",

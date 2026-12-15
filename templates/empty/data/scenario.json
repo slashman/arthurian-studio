@@ -11,6 +11,7 @@
     "windowTitle": "New Arthurian Game"
   },
   "startingState": {
+    "player": "avatus",
     "minuteOfDay": 600,
     "party": [],
     "position": {

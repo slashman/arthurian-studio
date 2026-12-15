@@ -1,13 +1,13 @@
 [
   {
-    "id": "avatar",
+    "id": "avatus",
     "appearance": "man1",
-    "name": "Avatar",
+    "name": "Avatus",
     "hp": 200,
     "damage": 15,
     "defense": 2,
     "speed": 5,
     "corpse": "manCorpse",
-    "portrait": "portraitAvatar"
+    "portrait": "portraitAvatus"
   }
 ]
