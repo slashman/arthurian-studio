@@ -26,7 +26,6 @@
     { "key": "grayFont", "type": "bitmapFont", "textureUrl": "grayFont.png", "atlasUrl": "font.fnt" },
     { "key": "dark", "type": "bitmapFont", "textureUrl": "darkFont.png", "atlasUrl": "font.fnt" },
     { "key": "notes-lute", "type": "audio", "url": ["lute.ogg"] },
-    { "key": "notes-harpsichord", "type": "audio", "url": ["harpsichord.ogg"] },
-    { "key": "notes", "type": "audio", "url": ["keys.mp3"] }
+    { "key": "notes-harpsichord", "type": "audio", "url": ["harpsichord.ogg"] }
   ]
 }

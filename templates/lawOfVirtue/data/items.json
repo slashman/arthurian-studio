@@ -216,21 +216,6 @@
 		"useOnSelf": true
 	},
 	{
-		"id": "piano",
-		"appearance": "lute",
-		"description": "You can play music with it.",
-		"name": "Piano",
-		"effect": {
-			"type": "playMusic",
-			"audioAssetKey": "notes",
-			"timingType": "fixed",
-			"fragmentLength": 1500,
-			"keys": 88,
-			"offset": 38
-		},
-		"useOnSelf": true
-	},
-	{
 		"id": "torch",
 		"type": "lightSource",
 		"description": "Creates light.",
