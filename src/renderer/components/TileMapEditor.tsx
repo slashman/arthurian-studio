@@ -6,6 +6,7 @@ import { useMapHistory } from '../hooks/useMapHistory'
 import MapLayerSidebar from './MapLayerSidebar'
 import MapView from './MapView'
 import TilesetPicker from './TilesetPicker'
+import { MAP_TOOLBAR_STYLES } from './mapToolbarStyles'
 import { getAssetByKey, getAssetMediaUrl } from './AssetPreview'
 import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
@@ -30,16 +31,9 @@ interface TileMapEditorProps {
 }
 
 const STYLES = {
+    ...MAP_TOOLBAR_STYLES,
     container: { padding: 0, overflow: 'hidden', height: '100%', display: 'flex', flexDirection: 'column' } as React.CSSProperties,
-    toolbar: { padding: '10px 20px', background: '#252526', borderBottom: '1px solid #333', display: 'flex', justifyContent: 'space-between', alignItems: 'center', zIndex: 10 } as React.CSSProperties,
-    toolbarLeft: { display: 'flex', alignItems: 'center', gap: '20px' } as React.CSSProperties,
-    title: { margin: 0, fontSize: '1.2rem' } as React.CSSProperties,
-    subtitle: { fontSize: '0.8rem', color: '#888' } as React.CSSProperties,
-    historyControls: { display: 'flex', background: '#333', borderRadius: '4px', padding: '2px' } as React.CSSProperties,
-    historyButton: (disabled: boolean) => ({ background: 'none', border: 'none', color: !disabled ? '#fff' : '#666', padding: '6px 10px', cursor: !disabled ? 'pointer' : 'default', display: 'flex', alignItems: 'center' }) as React.CSSProperties,
     saveButton: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 15px' } as React.CSSProperties,
-    toolToggle: { display: 'flex', background: '#333', borderRadius: '4px', padding: '2px', marginLeft: '10px' } as React.CSSProperties,
-    toolButton: (active: boolean) => ({ background: active ? '#007acc' : 'none', border: 'none', color: '#fff', padding: '6px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center', borderRadius: '2px' }) as React.CSSProperties,
     mainContent: { display: 'flex', flexGrow: 1, overflow: 'hidden' } as React.CSSProperties,
     sidebar: { width: '300px', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #333' } as React.CSSProperties,
     layersSection: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as React.CSSProperties,
@@ -627,13 +621,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
                             key={z}
                             onClick={() => setZoom(z)}
                             title={`Zoom ${z}x`}
-                            style={{ 
-                                ...STYLES.toolButton(zoom === z),
-                                minWidth: '35px',
-                                justifyContent: 'center',
-                                fontSize: '0.85rem',
-                                fontWeight: 'bold'
-                            }}
+                            style={STYLES.zoomButton(zoom === z)}
                         >
                             {z}x
                         </button>

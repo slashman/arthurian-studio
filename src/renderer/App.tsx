@@ -397,6 +397,7 @@ function App() {
           />
       ) : activeTab === 'world-maps' ? (
           <EditWorld
+            key={projectData.filePath}
             scenario={projectData.data.scenario}
             onUpdateScenario={handleUpdateScenario}
             onOpenMapEditor={handleOpenMapEditor}
