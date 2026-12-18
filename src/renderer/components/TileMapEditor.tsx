@@ -12,6 +12,7 @@ import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
 import mapStructure from '../mapStructure.json'
+import { getFloorPrefix, repairFloorLayerNames } from '../mapFloors'
 
 /** Floor number a layer belongs to, from its "<n> - <name>" prefix (floor 1 is unprefixed). */
 const getLayerFloor = (name: string) => {
@@ -91,6 +92,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
         }
 
         const json = JSON.parse(content);
+        repairFloorLayerNames(json.layers);
         
         // PRE-DECODE all tile layers into Uint32Array
         json.layers.forEach((layer: any) => {
@@ -245,7 +247,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
     if (!mapData) return;
     const { width, height } = mapData;
     const nextFloor = Math.max(1, ...mapData.layers.map((l: any) => getLayerFloor(l.name))) + 1;
-    const prefix = `${nextFloor} - `;
+    const prefix = getFloorPrefix(nextFloor);
     let nextLayerId = Math.max(0, ...mapData.layers.map((l: any) => l.id || 0)) + 1;
 
     const newLayers = mapStructure.layers.map((baseLayer: any) => {

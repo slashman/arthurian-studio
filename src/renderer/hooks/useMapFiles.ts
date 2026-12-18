@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useProject } from '../ProjectContext'
 import mapStructure from '../mapStructure.json'
+import { getFloorPrefix } from '../mapFloors'
 
 /** The project's map files (the .json files in maps/), and ways to add new ones. */
 export const useMapFiles = () => {
@@ -60,7 +61,7 @@ export const useMapFiles = () => {
         const height = chunkSize;
 
         for (let f = 1; f <= floors; f++) {
-            const prefix = f > 1 ? `${f} ` : "";
+            const prefix = getFloorPrefix(f);
             mapStructure.layers.forEach(baseLayer => {
                 const layer: any = {
                     id: nextLayerId++,
