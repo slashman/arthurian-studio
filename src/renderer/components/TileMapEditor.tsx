@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { Save, Undo, Redo, Edit3, PaintBucket, Eraser } from 'lucide-react'
+import { Save, Undo, Redo, Stamp, PaintBucket, Eraser } from 'lucide-react'
 import { useProject } from '../ProjectContext'
 import { useAlert } from '../AlertContext'
 import { ScenarioConfig, ScenarioMap } from '../types/ScenarioEntityTypes'
@@ -14,6 +14,7 @@ import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
 import mapStructure from '../mapStructure.json'
+import { getTilesetColumns, snapToStroke, TileSelection } from '../tileSelection'
 import { getFloorPrefix } from '../mapFloors'
 import { getMapPath, loadMapFile, LoadedMap } from '../loadMapFile'
 
@@ -73,13 +74,14 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   const [error, setError] = useState<string | null>(null);
   const [visibleLayers, setVisibleLayers] = useState<Record<number, boolean>>({});
   const [activeLayerIdx, setActiveLayerIdx] = useState<number>(0);
-  const [activeTile, setActiveTile] = useState<{ tilesetName: string, tileId: number } | null>(null);
+  const [activeTile, setActiveTile] = useState<TileSelection | null>(null); // The stamp tool places all of it, the rest its first tile
   const [activeTool, setActiveTool] = useState<'stamp' | 'bucket' | 'delete'>('stamp');
   const [zoom, setZoom] = useState(1);
   const [editingObject, setEditingObject] = useState<MapObject | null>(null);
   const [isNewObject, setIsNewObject] = useState(false);
   const strokeBuffer = useRef<{ lIdx: number, tIdx: number, oldGid: number, newGid: number }[] | null>(null);
   const lastProcessedPos = useRef<{ col: number, row: number } | null>(null);
+  const strokeStart = useRef<{ col: number, row: number } | null>(null);
   const isMouseDown = useRef(false);
 
   const getLayerCategory = (lIdx: number) => {
@@ -360,6 +362,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
     }
     strokeBuffer.current = null;
     lastProcessedPos.current = null;
+    strokeStart.current = null;
   };
 
   const handleBucketFill = (lIdx: number, tIdx: number) => {
@@ -478,6 +481,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
             return;
         }
 
+        if (!strokeStart.current) strokeStart.current = { col, row };
+
         // Continuous stamping interpolation
         if (isMouseDown.current && lastProcessedPos.current) {
             const x0 = lastProcessedPos.current.col;
@@ -500,36 +505,47 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                 if (e2 > -dy) { err -= dy; currX += sx; }
                 if (e2 < dx) { err += dx; currY += sy; }
                 
-                const interpIdx = currY * width + currX;
-                stampTile(lIdx, interpIdx);
+                stampAt(lIdx, currX, currY);
             }
         }
 
-        stampTile(lIdx, tIdx);
+        stampAt(lIdx, col, row);
         if (isMouseDown.current) {
             lastProcessedPos.current = { col, row };
         }
     }
   };
 
-  const stampTile = (lIdx: number, tIdx: number) => {
+  /** Applies the stamp or delete tool at a position. The parts of a stamp outside the map are left out. */
+  const stampAt = (lIdx: number, col: number, row: number) => {
+    if (activeTool !== 'stamp') {
+        setTile(lIdx, row * mapData.width + col, 0);
+        return;
+    }
+    if (!activeTile) return;
+    const tileset = mapData.tilesets.find((ts: any) => ts.name === activeTile.tilesetName);
+    if (!tileset) return;
+
+    const { tileId, cols, rows } = activeTile;
+    const start = strokeStart.current || { col, row };
+    const left = snapToStroke(col, start.col, cols);
+    const top = snapToStroke(row, start.row, rows);
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const x = left + c;
+            const y = top + r;
+            if (x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) continue;
+            setTile(lIdx, y * mapData.width + x, tileset.firstgid + tileId + r * getTilesetColumns(tileset) + c);
+        }
+    }
+  };
+
+  const setTile = (lIdx: number, tIdx: number, newGid: number) => {
     const layer = mapData.layers[lIdx];
     if (layer.type !== 'tilelayer') return;
-    
-    if (activeTool === 'stamp' && !activeTile) return;
 
-    // Avoid redundant actions within the same stroke
-    if (strokeBuffer.current && strokeBuffer.current.some(a => a.tIdx === tIdx && a.lIdx === lIdx)) return;
-
-    let newGid = 0;
-    if (activeTool === 'stamp' && activeTile) {
-        const tileset = mapData.tilesets.find((ts: any) => ts.name === activeTile.tilesetName);
-        if (!tileset) return;
-        newGid = tileset.firstgid + activeTile.tileId;
-    }
-
+    // Also skips the tiles already set in this stroke, as it always sets a tile to the same value
     const oldGid = layer.data[tIdx];
-
     if (oldGid === newGid) return;
 
     const action = { lIdx, tIdx, oldGid, newGid };
@@ -631,7 +647,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                         title="Stamp Tool"
                         style={STYLES.toolButton(activeTool === 'stamp')}
                     >
-                        <Edit3 size={18} />
+                        <Stamp size={18} />
                     </button>
                     <button 
                         onClick={() => setActiveTool('bucket')}
@@ -686,6 +702,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                 visibleLayers={visibleLayers}
                 activeLayerIdx={activeLayerIdx}
                 zoom={zoom}
+                stampSize={isTileLayerActive && activeTool === 'stamp' ? activeTile : null}
                 onCellClick={handleCellClick}
                 onMouseDown={handleMouseDown}
                 onMouseUp={handleMouseUp}
@@ -712,8 +729,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                                 .map(name => tilesets.find((ts: any) => ts.name === name))
                                 .filter(Boolean)}
                             tilesetPaths={tilesetPaths}
-                            activeTile={activeTile}
-                            onSelectTile={(tilesetName, tileId) => setActiveTile({ tilesetName, tileId })}
+                            selection={activeTile}
+                            onSelect={setActiveTile}
                         />
                     </div>
                 )}

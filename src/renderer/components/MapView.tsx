@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { drawMap } from '../drawMap';
 import { useTilesetImages } from '../hooks/useTilesetImages';
+import { snapToStroke } from '../tileSelection';
 import { ScenarioMap } from '../types/ScenarioEntityTypes';
 import NeighborChunk, { Neighbor } from './NeighborChunk';
 
@@ -19,12 +20,14 @@ interface MapViewProps {
   visibleLayers: Record<number, boolean>;
   activeLayerIdx: number;
   zoom: number;
+  /** Size in tiles of what the active tool places, if it's more than one. */
+  stampSize?: { cols: number, rows: number } | null;
   onCellClick: (lIdx: number, tIdx: number) => void;
   onMouseDown?: () => void;
   onMouseUp?: () => void;
 }
 
-const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, onCellClick, onMouseDown, onMouseUp }) => {
+const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, stampSize, onCellClick, onMouseDown, onMouseUp }) => {
   const { width, height, tilewidth, tileheight, layers } = mapData;
   const mapWidth = width * tilewidth;
   const mapHeight = height * tileheight;
@@ -36,7 +39,7 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
   const lastView = useRef<{ x: number, y: number, zoom: number, mapWidth: number, mapHeight: number } | null>(null);
   const images = useTilesetImages(tilesetPaths);
   const isMouseDown = useRef(false);
-  const lastProcessedPos = useRef<{ col: number, row: number } | null>(null);
+  const strokeStart = useRef<{ col: number, row: number } | null>(null);
 
   // Keyed by its contents, as the layers change with every edit
   const visibilityKey = JSON.stringify(Object.fromEntries(layers.map((l: any, idx: number) => [l.name, !!visibleLayers[idx]])));
@@ -84,6 +87,7 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     isMouseDown.current = true;
+    strokeStart.current = null;
     onMouseDown?.();
     handleMouseMove(e); // Trigger first click
   };
@@ -105,6 +109,7 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
     if (col >= 0 && col < width && row >= 0 && row < height) {
         setHoverPos({ col, row });
         if (isMouseDown.current) {
+            if (!strokeStart.current) strokeStart.current = { col, row };
             const tIdx = row * width + col;
             onCellClick(activeLayerIdx, tIdx);
         }
@@ -120,6 +125,18 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
         onMouseUp?.();
     }
   };
+
+  // The cells the active tool would change, without those outside the map
+  const getHoverArea = ({ col, row }: { col: number, row: number }) => {
+    const { cols, rows } = stampSize || { cols: 1, rows: 1 };
+    const start = (isMouseDown.current && strokeStart.current) || { col, row };
+    const left = snapToStroke(col, start.col, cols);
+    const top = snapToStroke(row, start.row, rows);
+    const x = Math.max(0, left);
+    const y = Math.max(0, top);
+    return { x, y, cols: Math.min(width, left + cols) - x, rows: Math.min(height, top + rows) - y };
+  };
+  const hoverArea = hoverPos && getHoverArea(hoverPos);
 
   return (
     <div 
@@ -193,13 +210,13 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
         />
 
         {/* Hover Highlight - keeping as DOM for simpler interaction feedback */}
-        {hoverPos && (
+        {hoverArea && (
             <div style={{
                 position: 'absolute',
-                left: hoverPos.col * tilewidth * zoom,
-                top: hoverPos.row * tileheight * zoom,
-                width: tilewidth * zoom,
-                height: tileheight * zoom,
+                left: hoverArea.x * tilewidth * zoom,
+                top: hoverArea.y * tileheight * zoom,
+                width: hoverArea.cols * tilewidth * zoom,
+                height: hoverArea.rows * tileheight * zoom,
                 backgroundColor: 'rgba(255, 255, 255, 0.2)',
                 border: '1px solid #fff',
                 pointerEvents: 'none',
