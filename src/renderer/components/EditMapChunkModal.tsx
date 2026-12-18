@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { Save, Trash2, Map as MapIcon, FilePlus } from 'lucide-react'
+import { Save, Map as MapIcon, FilePlus } from 'lucide-react'
 import { ScenarioMap } from '../types/ScenarioEntityTypes'
 import { useProject } from '../ProjectContext'
 import { useAlert } from '../AlertContext'
-import { useConfirm } from '../ConfirmContext'
 import CreateMapModal from './CreateMapModal'
 import mapStructure from '../mapStructure.json'
 
@@ -12,13 +11,12 @@ interface EditMapChunkModalProps {
   x: number;
   y: number;
   onCancel: () => void;
-  onConfirm: (updated: ScenarioMap | null) => void;
+  onConfirm: (updated: ScenarioMap) => void;
   onOpenEditor: (filename: string) => void;
 }
 
 const STYLES = {
   modalContent: { width: '400px' } as React.CSSProperties,
-  deleteBtn: { marginRight: 'auto', backgroundColor: '#ff4444' } as React.CSSProperties,
   openEditorBtn: { backgroundColor: '#007acc' } as React.CSSProperties,
   cancelBtn: { backgroundColor: '#444' } as React.CSSProperties,
   row: { display: 'flex', gap: '5px', alignItems: 'center' } as React.CSSProperties,
@@ -44,7 +42,6 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
 }) => {
   const { projectData } = useProject();
   const showAlert = useAlert();
-  const confirm = useConfirm();
   const [mapFiles, setMapFiles] = useState<string[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -188,12 +185,6 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
     }
   };
 
-  const handleDelete = async () => {
-    if (await confirm(`Are you sure you want to delete map chunk "${editingChunk.name}"?`)) {
-      onConfirm(null);
-    }
-  };
-
   return (
     <div className="modal-overlay">
       <div className="modal-content" style={STYLES.modalContent}>
@@ -236,11 +227,6 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
         </div>
 
         <div className="modal-actions">
-          {chunk && (
-            <button className="delete-btn" onClick={handleDelete} style={STYLES.deleteBtn}>
-              <Trash2 size={16} /> Delete
-            </button>
-          )}
           {chunk && editingChunk.filename && (
             <button onClick={() => onOpenEditor(editingChunk.filename)} style={STYLES.openEditorBtn}>
               <MapIcon size={16} /> Open in Map Editor

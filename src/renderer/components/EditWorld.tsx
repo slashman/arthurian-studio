@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { Scenario, ScenarioMap } from '../types/ScenarioEntityTypes'
 import EditMapChunkModal from './EditMapChunkModal'
+import { useConfirm } from '../ConfirmContext'
 
 interface EditWorldProps {
   scenario: Scenario;
@@ -14,6 +15,8 @@ const EditWorld: React.FC<EditWorldProps> = ({
   onUpdateScenario,
   onOpenMapEditor
 }) => {
+  const confirm = useConfirm();
+  const [hoveredPos, setHoveredPos] = useState<{x: number, y: number} | null>(null);
   const [editingPos, setEditingPos] = useState<{x: number, y: number} | null>(null);
   const [dragFrom, setDragFrom] = useState<{x: number, y: number} | null>(null);
   const [dropTarget, setDropTarget] = useState<{x: number, y: number} | null>(null);
@@ -30,14 +33,20 @@ const EditWorld: React.FC<EditWorldProps> = ({
     setEditingPos({ x, y });
   };
 
-  const handleConfirmChunk = (updatedChunk: ScenarioMap | null) => {
+  const handleConfirmChunk = (updatedChunk: ScenarioMap) => {
     if (!editingPos) return;
 
     const newMaps = scenario.maps.filter(m => !(m.x === editingPos.x && m.y === editingPos.y));
-    if (updatedChunk) newMaps.push(updatedChunk);
+    newMaps.push(updatedChunk);
 
     onUpdateScenario({ ...scenario, maps: newMaps });
     setEditingPos(null);
+  };
+
+  const handleDeleteChunk = async (chunk: ScenarioMap) => {
+    if (await confirm(`Are you sure you want to remove chunk at ${chunk.x},${chunk.y} from the world? This won't delete the related map file.`)) {
+      onUpdateScenario({ ...scenario, maps: scenario.maps.filter(m => !(m.x === chunk.x && m.y === chunk.y)) });
+    }
   };
 
   const endDrag = () => {
@@ -75,10 +84,13 @@ const EditWorld: React.FC<EditWorldProps> = ({
                       const chunk = getChunkAt(x, y);
                       const isDragged = dragFrom?.x === x && dragFrom?.y === y;
                       const isDropTarget = !isDragged && dropTarget?.x === x && dropTarget?.y === y;
+                      const isHovered = hoveredPos?.x === x && hoveredPos?.y === y;
                       return (
                           <div 
                               key={`${x}-${y}`}
                               onClick={() => handleGridClick(x, y)}
+                              onMouseEnter={() => setHoveredPos({ x, y })}
+                              onMouseLeave={() => setHoveredPos(null)}
                               draggable={!!chunk}
                               onDragStart={(e) => {
                                   e.dataTransfer.effectAllowed = 'move';
@@ -118,6 +130,19 @@ const EditWorld: React.FC<EditWorldProps> = ({
                               }}
                           >
                               <div style={{ position: 'absolute', top: '2px', left: '5px', fontSize: '0.6rem', color: '#666' }}>{x}, {y}</div>
+                              {chunk && isHovered && !dragFrom && (
+                                  <button
+                                      type="button"
+                                      title="Delete chunk"
+                                      onClick={(e) => {
+                                          e.stopPropagation(); // Don't open the edit popup
+                                          handleDeleteChunk(chunk);
+                                      }}
+                                      style={{ position: 'absolute', top: '4px', right: '4px', margin: 0, padding: '4px', display: 'flex', background: '#ff4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer' }}
+                                  >
+                                      <Trash2 size={14} />
+                                  </button>
+                              )}
                               {chunk ? (
                                   <>
                                       <div style={{ fontWeight: 'bold', fontSize: '0.8rem', color: '#fff', marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>{chunk.name}</div>
