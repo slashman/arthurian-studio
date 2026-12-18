@@ -7,7 +7,7 @@ Arthurian Studio is the primary tool for managing these definitions. Each module
 ## Workflow Approaches
 
 ### A. Use the OAX6 Foundations Pack
-Focus on **NPCs**, **Project** settings, and **Maps**. Repurpose existing **Creatures** and **Items** to tell a new story using the built-in assets.
+Focus on **NPCs**, **Project** settings, and the **World**. Repurpose existing **Creatures** and **Items** to tell a new story using the built-in assets.
 
 ### B. Extending the OAX6 Foundations Pack
 Define your own **Creatures**, **Items**, and **Interactables** to create a completely unique universe before building the world grid and project settings.
@@ -17,17 +17,8 @@ Start with **Tilesets** and **Appearances** to create a completely unique univer
 
 ---
 
-## 1. World Configuration
-The **World** module is split into two sections: **Config** and **Maps**.
-
-### World Config
-Defines the fundamental metrics of your game world.
-- **Tile Size**: The base pixel dimensions for all tiles (e.g., 16x16).
-- **Chunk Dimensions**: The size of each map chunk, measured in tiles (e.g., 64x64).
-- **World Grid Size**: How many chunks make up the total world (e.g., 4x4 chunks).
-
-### Maps (Map Chunks)
-Manage the layout of your world by placing map files on the global grid.
+## 1. World
+Manage the layout of your world by placing map files on the global grid. Its tile, chunk and grid sizes are set in **Project**, under **World Configuration**.
 - **Grid Cell**: With the Select tool, click a cell to select it. The right sidebar lets you edit its chunk, or add a new one if the cell is empty. Drag a chunk to another cell to move it; dropping it on another chunk swaps them.
 - **Map Palette**: The project's map files, in the lower part of the sidebar. Pick the one to place with the tools below.
 - **Stamp Map**: Click a cell to place the selected map in it. Cells stamped with the same map share its file, so editing it changes them all.
@@ -119,6 +110,12 @@ Defines the entry point of your game and its basic settings.
 - **Starting Scene**: The cutscene played when the game starts.
 - **Starting Position**: The [X, Y] world coordinates where the player appears.
 - **Initial Party**: Use the **NPC Picker** to select which characters start in the player's party.
+
+### World Configuration
+Defines the fundamental metrics of your game world.
+- **Tile Size**: The base pixel dimensions for all tiles (e.g., 16x16).
+- **Chunk Dimensions**: The size of each map chunk, measured in tiles (e.g., 64x64).
+- **World Grid Size**: How many chunks make up the total world (e.g., 4x4 chunks).
 
 ### Project Information
 Open it from **Project > Project Info** in the menu.

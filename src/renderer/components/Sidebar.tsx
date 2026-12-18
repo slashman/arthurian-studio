@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
-import { Cat, Users, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Settings, Layers, BookOpen, Play, Save } from 'lucide-react'
+import { Cat, Users, ChevronDown, ChevronRight, FileJson, Sword, Box, FileText, Globe, Layers, BookOpen, Play, Save } from 'lucide-react'
 
 
-export type menuTabId = 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-config' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info' | 'assets';
+export type menuTabId = 'mobTypes' | 'appearances' | 'items' | 'npcs' | 'objectTypes' | 'scenario' | 'cutscenes' | 'world-maps' | 'tilesets' | 'quickstart' | 'map-editor' | 'project-info' | 'assets';
 
 interface SidebarProps {
   activeTab: menuTabId;
@@ -84,18 +84,10 @@ const Sidebar: React.FC<SidebarProps> = ({
 
           {/* World Header */}
           <div 
-            className={`sidebar-item ${activeTab === 'world-config' ? 'active' : ''}`}
-            onClick={() => onSelectTab('world-config')}
-          >
-            <Settings size={16} /> World
-          </div>
-
-          {/* Maps Header */}
-          <div 
             className={`sidebar-item ${activeTab === 'world-maps' ? 'active' : ''}`}
             onClick={() => onSelectTab('world-maps')}
           >
-            <Globe size={16} /> Maps
+            <Globe size={16} /> World
           </div>
 
           {/* Cutscenes Header */}

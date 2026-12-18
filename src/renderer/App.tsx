@@ -15,7 +15,6 @@ import EditScenario from './components/EditScenario'
 import EditCutscenes from './components/EditCutscenes'
 import EditCutsceneModal from './components/EditCutsceneModal'
 import EditWorld from './components/EditWorld'
-import EditWorldConfig from './components/EditWorldConfig'
 import EditTilesets from './components/EditTilesets'
 import EditAssets from './components/EditAssets'
 import EditAssetModal from './components/EditAssetModal'
@@ -54,11 +53,11 @@ function App() {
   const [editIndex, setEditIndex] = useState<number>(-1)
   const [editingSubtype, setEditingSubtype] = useState<'mobs' | 'items' | null>(null)
 
-  // Several tabs (scenario/cutscenes/world-config/world-maps/map-editor) all write the same
+  // Several tabs (scenario/cutscenes/world-maps/map-editor) all write the same
   // scenario.json, so "pending changes" is tracked per save target, not per tab.
   const [dirtyGroups, setDirtyGroups] = useState<Record<string, boolean>>({})
   const getSaveGroup = (tab: menuTabId): string => {
-      if (tab === 'scenario' || tab === 'cutscenes' || tab === 'world-config' || tab === 'world-maps' || tab === 'map-editor') return 'scenario';
+      if (tab === 'scenario' || tab === 'cutscenes' || tab === 'world-maps' || tab === 'map-editor') return 'scenario';
       return tab;
   }
   const markDirty = (tab: menuTabId) => {
@@ -403,11 +402,6 @@ function App() {
             scenario={projectData.data.scenario}
             onUpdateScenario={handleUpdateScenario}
           />
-      ) : activeTab === 'world-config' ? (
-          <EditWorldConfig
-            scenario={projectData.data.scenario}
-            onUpdateScenario={handleUpdateScenario}
-          />
       ) : activeTab === 'world-maps' ? (
           <EditWorld
             key={projectData.filePath}
@@ -473,7 +467,7 @@ function App() {
               onCreateChunk={handleCreateChunk}
             />
           ) : (
-            <div className="main-area">Select a chunk in Maps to edit its map.</div>
+            <div className="main-area">Select a chunk in World to edit its map.</div>
           )
       ) : (
           <EditAppearances

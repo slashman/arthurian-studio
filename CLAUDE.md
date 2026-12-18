@@ -43,7 +43,7 @@ There is no test suite, linter, or `tsconfig.json`; the renderer's TypeScript is
 - **Build**: stages, writes a minimal Electron `package.json`/`main.js`, then spawns a generated utility script under an external Node (`findNodeExecutable.js`, overridable with `ARTHURIAN_NODE_PATH`) that runs `@electron/packager`; progress comes back via a status file and the `build-status` IPC event.
 
 ### Saving
-Save is per-tab in `App.handleSave`: the active tab decides which project data file is written (scenario, cutscenes, world-config, world-maps, and chunks created from the map editor all write `scenario.json`). Maps are saved separately by `TileMapEditor.tsx`, and new or cloned map files are written by `hooks/useMapFiles.ts`. `mapStructure.json` (default layers for new chunks) and `mapObjectTypes.json` (object types per layer category) in the renderer drive the map editor.
+Save is per-tab in `App.handleSave`: the active tab decides which project data file is written (scenario, cutscenes, world-maps, and chunks created from the map editor all write `scenario.json`). Maps are saved separately by `TileMapEditor.tsx`, and new or cloned map files are written by `hooks/useMapFiles.ts`. `mapStructure.json` (default layers for new chunks) and `mapObjectTypes.json` (object types per layer category) in the renderer drive the map editor.
 
 ## Source control
 

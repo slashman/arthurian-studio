@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Globe, Plus, Trash2 } from 'lucide-react'
 import { Scenario } from '../types/ScenarioEntityTypes'
 import NPCPickerModal from './NPCPickerModal'
 import { useAlert } from '../AlertContext'
@@ -46,13 +46,10 @@ const EditScenario: React.FC<EditScenarioProps> = ({
     });
   };
 
-  const updateWindowTitle = (windowTitle: string) => {
+  const updateConfig = (field: keyof Scenario['config'], value: any) => {
     onUpdateScenario({
       ...scenario,
-      config: {
-        ...scenario.config,
-        windowTitle
-      }
+      config: { ...scenario.config, [field]: value }
     });
   };
 
@@ -83,7 +80,7 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                     type="text" 
                     style={{ width: '300px' }}
                     value={scenario.config.windowTitle} 
-                    onChange={(e) => updateWindowTitle(e.target.value)} 
+                    onChange={(e) => updateConfig('windowTitle', e.target.value)} 
                 />
             </div>
             <div className="form-group">
@@ -99,10 +96,7 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                                 type="checkbox"
                                 style={{ width: 'auto', padding: 0, margin: 0 }}
                                 checked={!!scenario.config[field]}
-                                onChange={(e) => onUpdateScenario({
-                                    ...scenario,
-                                    config: { ...scenario.config, [field]: e.target.checked }
-                                })}
+                                onChange={(e) => updateConfig(field, e.target.checked)}
                             />
                             {label}
                         </label>
@@ -226,6 +220,68 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                 </div>
             </div>
           </div>
+
+          <section style={{ marginTop: '30px' }}>
+            <h3 style={{ fontSize: '1rem', borderBottom: '1px solid #333', paddingBottom: '8px', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Globe size={16} /> World Configuration
+            </h3>
+            <p style={{ color: '#888', marginBottom: '20px' }}>Defines the fundamental metrics of your game world, including tile and chunk dimensions.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '30px' }}>
+                <div className="form-group">
+                    <label>Tile Size</label>
+                    <p style={{ fontSize: '0.85rem', color: '#888', margin: '0 0 10px' }}>The base pixel dimensions for all tiles in the project (e.g., 16x16 or 32x32).</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <input
+                            type="number"
+                            style={{ width: '70px' }}
+                            value={scenario.config.tileWidth}
+                            onChange={(e) => updateConfig('tileWidth', parseInt(e.target.value) || 0)}
+                        />
+                        <span style={{ color: '#666' }}>x</span>
+                        <input
+                            type="number"
+                            style={{ width: '70px' }}
+                            value={scenario.config.tileHeight}
+                            onChange={(e) => updateConfig('tileHeight', parseInt(e.target.value) || 0)}
+                        />
+                        <span style={{ fontSize: '0.85rem', color: '#888' }}>pixels</span>
+                    </div>
+                </div>
+                <div className="form-group">
+                    <label>Chunk Dimensions</label>
+                    <p style={{ fontSize: '0.85rem', color: '#888', margin: '0 0 10px' }}>The size of each map chunk, measured in tiles (width and height are the same).</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <input
+                            type="number"
+                            style={{ width: '70px' }}
+                            value={scenario.config.chunkSize}
+                            onChange={(e) => updateConfig('chunkSize', parseInt(e.target.value) || 0)}
+                        />
+                        <span style={{ fontSize: '0.85rem', color: '#888' }}>tiles per side</span>
+                    </div>
+                </div>
+                <div className="form-group">
+                    <label>World Grid Size</label>
+                    <p style={{ fontSize: '0.85rem', color: '#888', margin: '0 0 10px' }}>The total number of chunks that make up the world grid.</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <input
+                            type="number"
+                            style={{ width: '70px' }}
+                            value={scenario.config.chunksWidth}
+                            onChange={(e) => updateConfig('chunksWidth', parseInt(e.target.value) || 0)}
+                        />
+                        <span style={{ color: '#666' }}>x</span>
+                        <input
+                            type="number"
+                            style={{ width: '70px' }}
+                            value={scenario.config.chunksHeight}
+                            onChange={(e) => updateConfig('chunksHeight', parseInt(e.target.value) || 0)}
+                        />
+                        <span style={{ fontSize: '0.85rem', color: '#888' }}>chunks</span>
+                    </div>
+                </div>
+            </div>
+          </section>
       </div>
 
       {showNPCPicker && (

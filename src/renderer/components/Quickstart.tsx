@@ -45,7 +45,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px' }}>
             <div style={{ background: '#252526', padding: '15px', borderRadius: '4px' }}>
               <h4 style={{ color: '#4ec9b0', marginTop: 0 }}>A. Use Foundations</h4>
-              <p style={{ fontSize: '0.85rem', color: '#999' }}>Focus on NPCs, Project settings, and Maps using existing assets.</p>
+              <p style={{ fontSize: '0.85rem', color: '#999' }}>Focus on NPCs, Project settings, and the World using existing assets.</p>
             </div>
             <div style={{ background: '#252526', padding: '15px', borderRadius: '4px' }}>
               <h4 style={{ color: '#4ec9b0', marginTop: 0 }}>B. Extend Foundations</h4>
@@ -58,8 +58,8 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
           </div>
         </section>
 
-        <SectionLink icon={Globe} label="1. World Configuration" tab="world-config">
-          Defines the fundamental metrics of your game world (Tile Size, Chunks) and allows managing the layout of your world by placing map files on the global grid in <strong>Maps</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them. Click a cell to add or tag its chunk in the right sidebar, or to open its map in the map editor, where you can click the darkened neighboring chunks to move to them, or an empty position to create a chunk there. Drag or Ctrl+click in its tile palette, or drag over the map with the select tool, to select several tiles, to stamp them together or to draw and fill with random ones. Use its special stamp to mark walls, windows and air, which set what blocks movement and sight. Pick a map in the Map Palette to stamp it, clone it into a new file, or fill connected cells with it. The delete tool removes a chunk from the world.
+        <SectionLink icon={Globe} label="1. World" tab="world-maps">
+          Manage the layout of your world by placing map files on the global grid. Its tile, chunk and grid sizes are set in <strong>Project</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them. Click a cell to add or tag its chunk in the right sidebar, or to open its map in the map editor, where you can click the darkened neighboring chunks to move to them, or an empty position to create a chunk there. Drag or Ctrl+click in its tile palette, or drag over the map with the select tool, to select several tiles, to stamp them together or to draw and fill with random ones. Use its special stamp to mark walls, windows and air, which set what blocks movement and sight. Pick a map in the Map Palette to stamp it, clone it into a new file, or fill connected cells with it. The delete tool removes a chunk from the world.
         </SectionLink>
 
         <SectionLink icon={Layers} label="2. Tilesets" tab="tilesets">
@@ -87,7 +87,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </SectionLink>
 
         <SectionLink icon={FileText} label="8. Project" tab="scenario">
-          The entry point and basic settings of your game. Set the <strong>Window Title</strong>, <strong>Display Options</strong> (skybox, mode label, debug info), <strong>Starting Position</strong>, <strong>Time</strong>, and <strong>Initial Party</strong>.
+          The entry point and basic settings of your game. Set the <strong>Window Title</strong>, <strong>Display Options</strong> (skybox, mode label, debug info), <strong>Starting Position</strong>, <strong>Time</strong>, <strong>Initial Party</strong>, and <strong>World Configuration</strong> (tile, chunk and world grid sizes).
         </SectionLink>
 
         <div style={{ marginTop: '50px', paddingTop: '30px', borderTop: '1px solid #333', textAlign: 'center', color: '#666', fontSize: '0.9rem' }}>
