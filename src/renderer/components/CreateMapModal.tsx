@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Save, X } from 'lucide-react'
 import { useAlert } from '../AlertContext'
+import { useMaxFloors } from '../hooks/useMaxFloors'
 
 interface CreateMapModalProps {
   onCancel: () => void;
@@ -16,6 +17,7 @@ const STYLES = {
 
 const CreateMapModal: React.FC<CreateMapModalProps> = ({ onCancel, onConfirm }) => {
   const showAlert = useAlert();
+  const maxFloors = useMaxFloors();
   const [filename, setFilename] = useState('');
   const [floors, setFloors] = useState(1);
 
@@ -51,9 +53,9 @@ const CreateMapModal: React.FC<CreateMapModalProps> = ({ onCancel, onConfirm }) 
               style={STYLES.input}
               type="number"
               min={1}
-              max={10}
+              max={maxFloors}
               value={floors}
-              onChange={(e) => setFloors(parseInt(e.target.value) || 1)}
+              onChange={(e) => setFloors(Math.min(maxFloors, Math.max(1, parseInt(e.target.value) || 1)))}
             />
           </div>
         </div>

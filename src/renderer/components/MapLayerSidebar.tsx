@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Eye, EyeOff, Edit3, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { useConfirm } from '../ConfirmContext'
+import { useMaxFloors } from '../hooks/useMaxFloors'
 
 interface MapLayerSidebarProps {
     layers: any[];
@@ -14,6 +15,7 @@ interface MapLayerSidebarProps {
 
 const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers, activeLayerIdx, onToggleLayer, onSelectLayer, onAddFloor, onDeleteFloor }) => {
     const confirm = useConfirm();
+    const maxFloors = useMaxFloors();
     const [expandedFloors, setExpandedFloors] = useState<Record<number, boolean>>({ 1: true, 2: true });
 
     const getFloor = (name: string) => {
@@ -33,6 +35,7 @@ const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers
     }, {} as Record<number, { layer: any, idx: number }[]>);
 
     const sortedFloors = Object.keys(groups).map(Number).sort((a, b) => b - a);
+    const canAddFloor = Math.max(1, ...sortedFloors) < maxFloors;
 
     return (
         <div style={{ width: '100%', flex: '1 1 auto', minHeight: 0, background: '#252526', display: 'flex', flexDirection: 'column' }}>
@@ -40,8 +43,9 @@ const MapLayerSidebar: React.FC<MapLayerSidebarProps> = ({ layers, visibleLayers
                 <span style={{ fontWeight: 'bold', fontSize: '0.9rem' }}>Layers</span>
                 <button
                     onClick={onAddFloor}
-                    title="Add Floor"
-                    style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', fontSize: '0.75rem' }}
+                    disabled={!canAddFloor}
+                    title={canAddFloor ? 'Add Floor' : `Maps can have up to ${maxFloors} floors`}
+                    style={{ opacity: canAddFloor ? 1 : 0.5, cursor: canAddFloor ? 'pointer' : 'default', display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', fontSize: '0.75rem' }}
                 >
                     <Plus size={14} /> Add Floor
                 </button>

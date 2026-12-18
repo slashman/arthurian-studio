@@ -4,7 +4,8 @@
             "name": "OAX6-nightly",
             "directory": "oax6-nightly",
             "code": "oax6-nightly",
-            "version": "0.12.0"
+            "version": "0.12.0",
+            "maxFloors": 3
         }
     ]
 }
