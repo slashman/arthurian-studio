@@ -234,24 +234,27 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
                 </button>
             </div>
           </div>
-          <div style={STYLES.gridContainer}>
-            <div className="form-group">
-              <label>Grid X</label>
-              <input 
-                type="number"
-                value={editingChunk.x} 
-                onChange={(e) => setEditingChunk({...editingChunk, x: parseInt(e.target.value) || 0})} 
-              />
+          {/* A new chunk goes in the clicked cell; only an existing one can be moved. */}
+          {chunk && (
+            <div style={STYLES.gridContainer}>
+              <div className="form-group">
+                <label>Grid X</label>
+                <input 
+                  type="number"
+                  value={editingChunk.x} 
+                  onChange={(e) => setEditingChunk({...editingChunk, x: parseInt(e.target.value) || 0})} 
+                />
+              </div>
+              <div className="form-group">
+                <label>Grid Y</label>
+                <input 
+                  type="number"
+                  value={editingChunk.y} 
+                  onChange={(e) => setEditingChunk({...editingChunk, y: parseInt(e.target.value) || 0})} 
+                />
+              </div>
             </div>
-            <div className="form-group">
-              <label>Grid Y</label>
-              <input 
-                type="number"
-                value={editingChunk.y} 
-                onChange={(e) => setEditingChunk({...editingChunk, y: parseInt(e.target.value) || 0})} 
-              />
-            </div>
-          </div>
+          )}
         </div>
 
         <div className="modal-actions">
