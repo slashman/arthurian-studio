@@ -31,8 +31,12 @@ export const useMapFiles = () => {
         refresh();
     }, [refresh]);
 
-    /** Writes a new, empty map file. Throws if it can't. */
+    /** Writes a new, empty map file. Throws if it can't, or if the name is already in use. */
     const createMap = async (filename: string, floors: number) => {
+        if (await window.electron.loadFile(getMapPath(filename)) !== null) {
+            throw new Error(`A map file named "${filename}" already exists. Please choose another name.`);
+        }
+
         const scenarioPath = projectDir + (isSlash ? '/data/scenario.json' : '\\data\\scenario.json');
 
         // Generate layer structure
