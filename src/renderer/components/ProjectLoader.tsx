@@ -50,7 +50,7 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
   const handleCreateProject = async () => {
     if (!selectedTemplate || !selectedRuntime) return;
     try {
-        const result = await window.electron.createProject(projectName, selectedTemplate, selectedRuntime);
+        const result = await window.electron.createProject(projectName.trim(), selectedTemplate, selectedRuntime);
         if (!result) return;
         if (result.warnings.length > 0) {
             showAlert(`Created with warnings:\n\n${result.warnings.join('\n')}`);
@@ -75,6 +75,9 @@ const ProjectLoader: React.FC<ProjectLoaderProps> = ({ onOpen, initialShowNewPro
               onChange={(e) => setProjectName(e.target.value)}
               style={{ width: '100%', padding: '8px', backgroundColor: '#3c3c3c', border: '1px solid #454545', color: 'white', borderRadius: '4px' }}
             />
+            <div style={{ fontSize: '0.8rem', color: '#858585', marginTop: '4px' }}>
+              Created in the folder you choose next if it's empty, or in a new subfolder with this name.
+            </div>
           </div>
 
           <div style={{ marginBottom: '20px' }}>

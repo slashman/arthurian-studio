@@ -33,6 +33,8 @@ A project is a folder with a `*.arthurian` file and:
 - `maps/`: map chunks in Tiled JSON format.
 - `res/`: images and sounds.
 
+Each project needs its own folder. If the one you choose for a new project isn't empty, Studio creates a subfolder in it with the project's name.
+
 A new project is a plain copy of its template, so everything in it is yours to change.
 
 ## Licenses and credits

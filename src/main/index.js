@@ -7,6 +7,7 @@ import { getFreePort, startStaticServer, stopStaticServer } from './staticServer
 import { createMenu } from './menu'
 import { findNodeExecutable } from './findNodeExecutable'
 import { mergeDataFile, readJsonIfExists } from './dataMerge'
+import { getNewProjectDir } from './newProjectDir'
 
 /**
  * Resolves the path to an asset (runtime, template, or dependency).
@@ -170,12 +171,12 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
     try {
         const { canceled, filePaths } = await dialog.showOpenDialog({
             properties: ['openDirectory', 'createDirectory'],
-            title: 'Select Project Directory'
+            title: 'Select where to create the project'
         })
 
         if (canceled || filePaths.length === 0) return null
 
-        const projectDir = filePaths[0]
+        const projectDir = getNewProjectDir(filePaths[0], name)
         const templatesJsonPath = getAssetPath('templates/templates.json')
         const templatesData = JSON.parse(fs.readFileSync(templatesJsonPath, 'utf8'))
         const template = templatesData.templates.find(t => t.directory === templateDir)
