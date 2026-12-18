@@ -59,7 +59,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </section>
 
         <SectionLink icon={Globe} label="1. World Configuration" tab="world-config">
-          Defines the fundamental metrics of your game world (Tile Size, Chunks) and allows managing the layout of your world by placing map files on the global grid in <strong>Maps</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them. Click a cell to add or tag its chunk in the right sidebar, or to open its map in the map editor, where you can click the darkened neighboring chunks to move to them, or an empty position to create a chunk there. Drag over its tile palette to select a block of tiles and stamp them together. Pick a map in the Map Palette to stamp it, clone it into a new file, or fill connected cells with it. The delete tool removes a chunk from the world.
+          Defines the fundamental metrics of your game world (Tile Size, Chunks) and allows managing the layout of your world by placing map files on the global grid in <strong>Maps</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them. Click a cell to add or tag its chunk in the right sidebar, or to open its map in the map editor, where you can click the darkened neighboring chunks to move to them, or an empty position to create a chunk there. Drag or Ctrl+click in its tile palette to select several tiles, to stamp them together or to draw and fill with random ones. Pick a map in the Map Palette to stamp it, clone it into a new file, or fill connected cells with it. The delete tool removes a chunk from the world.
         </SectionLink>
 
         <SectionLink icon={Layers} label="2. Tilesets" tab="tilesets">

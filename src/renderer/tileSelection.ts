@@ -1,10 +1,8 @@
-/** A block of adjacent tiles picked from a tileset. */
+/** Tiles picked from a tileset. */
 export interface TileSelection {
   tilesetName: string;
-  /** The top left tile. */
-  tileId: number;
-  cols: number;
-  rows: number;
+  /** In ascending order, with at least one. They don't have to be adjacent. */
+  tileIds: number[];
 }
 
 export const getTilesetColumns = (tileset: any): number =>
@@ -16,3 +14,14 @@ export const getTilesetColumns = (tileset: any): number =>
  */
 export const snapToStroke = (pos: number, strokeStart: number, size: number) =>
   strokeStart + Math.floor((pos - strokeStart) / size) * size;
+
+/** The smallest block of the tileset holding all the given tiles. */
+export const getBlock = (tileIds: number[], columns: number) => {
+  const cols = tileIds.map(id => id % columns);
+  const rows = tileIds.map(id => Math.floor(id / columns));
+  const left = Math.min(...cols);
+  const top = Math.min(...rows);
+  return { left, top, cols: Math.max(...cols) - left + 1, rows: Math.max(...rows) - top + 1 };
+};
+
+export const getRandomTile = (tileIds: number[]) => tileIds[Math.floor(Math.random() * tileIds.length)];

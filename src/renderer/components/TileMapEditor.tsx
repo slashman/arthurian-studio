@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { Save, Undo, Redo, Stamp, PaintBucket, Eraser } from 'lucide-react'
+import { Save, Undo, Redo, Stamp, Pencil, PaintBucket, Eraser } from 'lucide-react'
 import { useProject } from '../ProjectContext'
 import { useAlert } from '../AlertContext'
 import { ScenarioConfig, ScenarioMap } from '../types/ScenarioEntityTypes'
@@ -14,7 +14,7 @@ import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
 import mapStructure from '../mapStructure.json'
-import { getTilesetColumns, snapToStroke, TileSelection } from '../tileSelection'
+import { getBlock, getRandomTile, getTilesetColumns, snapToStroke, TileSelection } from '../tileSelection'
 import { getFloorPrefix } from '../mapFloors'
 import { getMapPath, loadMapFile, LoadedMap } from '../loadMapFile'
 
@@ -74,14 +74,15 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   const [error, setError] = useState<string | null>(null);
   const [visibleLayers, setVisibleLayers] = useState<Record<number, boolean>>({});
   const [activeLayerIdx, setActiveLayerIdx] = useState<number>(0);
-  const [activeTile, setActiveTile] = useState<TileSelection | null>(null); // The stamp tool places all of it, the rest its first tile
-  const [activeTool, setActiveTool] = useState<'stamp' | 'bucket' | 'delete'>('stamp');
+  const [selectedTiles, setSelectedTiles] = useState<TileSelection | null>(null);
+  const [activeTool, setActiveTool] = useState<'stamp' | 'draw' | 'bucket' | 'delete'>('stamp');
   const [zoom, setZoom] = useState(1);
   const [editingObject, setEditingObject] = useState<MapObject | null>(null);
   const [isNewObject, setIsNewObject] = useState(false);
   const strokeBuffer = useRef<{ lIdx: number, tIdx: number, oldGid: number, newGid: number }[] | null>(null);
   const lastProcessedPos = useRef<{ col: number, row: number } | null>(null);
   const strokeStart = useRef<{ col: number, row: number } | null>(null);
+  const drawnCells = useRef(new Set<number>()); // Cells the draw tool has set in this stroke
   const isMouseDown = useRef(false);
 
   const getLayerCategory = (lIdx: number) => {
@@ -350,6 +351,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   const handleMouseDown = () => {
     isMouseDown.current = true;
     strokeBuffer.current = [];
+    drawnCells.current.clear();
   };
 
   const handleMouseUp = () => {
@@ -366,18 +368,15 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   };
 
   const handleBucketFill = (lIdx: number, tIdx: number) => {
-    if (!mapData || !activeTile) return;
+    if (!mapData || !selectedTiles) return;
     const layer = mapData.layers[lIdx];
     if (layer.type !== 'tilelayer') return;
 
     const { width, height } = mapData;
     const targetGid = layer.data[tIdx];
     
-    const tileset = mapData.tilesets.find((ts: any) => ts.name === activeTile.tilesetName);
+    const tileset = mapData.tilesets.find((ts: any) => ts.name === selectedTiles.tilesetName);
     if (!tileset) return;
-    const fillGid = tileset.firstgid + activeTile.tileId;
-
-    if (targetGid === fillGid) return;
 
     const actions: { lIdx: number, tIdx: number, oldGid: number, newGid: number }[] = [];
     const visited = new Set<number>();
@@ -389,7 +388,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
         const currGid = layer.data[currIdx];
 
         if (currGid === targetGid) {
-            actions.push({ lIdx, tIdx: currIdx, oldGid: currGid, newGid: fillGid });
+            const newGid = tileset.firstgid + getRandomTile(selectedTiles.tileIds);
+            if (newGid !== currGid) actions.push({ lIdx, tIdx: currIdx, oldGid: currGid, newGid });
             
             // Check neighbors (4-way)
             const x = currIdx % width;
@@ -444,10 +444,10 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
             setIsNewObject(false);
         } else {
             let gid = 0;
-            if (activeTile) {
-                const tileset = mapData.tilesets.find((ts: any) => ts.name === activeTile.tilesetName);
+            if (selectedTiles) {
+                const tileset = mapData.tilesets.find((ts: any) => ts.name === selectedTiles.tilesetName);
                 if (tileset) {
-                    gid = tileset.firstgid + activeTile.tileId;
+                    gid = tileset.firstgid + selectedTiles.tileIds[0];
                 }
             }
 
@@ -477,6 +477,9 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
         if (lIdx !== activeLayerIdx) return;
 
         if (activeTool === 'bucket') {
+            // Once per click, or moving the mouse would keep filling with other random tiles
+            if (strokeStart.current) return;
+            strokeStart.current = { col, row };
             handleBucketFill(lIdx, tIdx);
             return;
         }
@@ -516,28 +519,37 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
     }
   };
 
-  /** Applies the stamp or delete tool at a position. The parts of a stamp outside the map are left out. */
+  /** Applies the stamp, draw or delete tool at a position. The parts of a stamp outside the map are left out. */
   const stampAt = (lIdx: number, col: number, row: number) => {
-    if (activeTool !== 'stamp') {
+    if (activeTool === 'delete') {
         setTile(lIdx, row * mapData.width + col, 0);
         return;
     }
-    if (!activeTile) return;
-    const tileset = mapData.tilesets.find((ts: any) => ts.name === activeTile.tilesetName);
+    if (!selectedTiles) return;
+    const tileset = mapData.tilesets.find((ts: any) => ts.name === selectedTiles.tilesetName);
     if (!tileset) return;
+    const { tileIds } = selectedTiles;
 
-    const { tileId, cols, rows } = activeTile;
-    const start = strokeStart.current || { col, row };
-    const left = snapToStroke(col, start.col, cols);
-    const top = snapToStroke(row, start.row, rows);
-    for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-            const x = left + c;
-            const y = top + r;
-            if (x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) continue;
-            setTile(lIdx, y * mapData.width + x, tileset.firstgid + tileId + r * getTilesetColumns(tileset) + c);
-        }
+    if (activeTool === 'draw') {
+        // Each cell gets its random tile once per stroke, however many times the mouse moves over it
+        const tIdx = row * mapData.width + col;
+        if (drawnCells.current.has(tIdx)) return;
+        drawnCells.current.add(tIdx);
+        setTile(lIdx, tIdx, tileset.firstgid + getRandomTile(tileIds));
+        return;
     }
+
+    const columns = getTilesetColumns(tileset);
+    const block = getBlock(tileIds, columns);
+    const start = strokeStart.current || { col, row };
+    const left = snapToStroke(col, start.col, block.cols);
+    const top = snapToStroke(row, start.row, block.rows);
+    tileIds.forEach(tileId => {
+        const x = left + tileId % columns - block.left;
+        const y = top + Math.floor(tileId / columns) - block.top;
+        if (x < 0 || x >= mapData.width || y < 0 || y >= mapData.height) return;
+        setTile(lIdx, y * mapData.width + x, tileset.firstgid + tileId);
+    });
   };
 
   const setTile = (lIdx: number, tIdx: number, newGid: number) => {
@@ -609,6 +621,9 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   const { width, height, tilewidth, tileheight, layers, tilesets } = mapData;
   const sharedBy = maps.filter(m => m.filename === filename).length;
   const isTileLayerActive = layers[activeLayerIdx]?.type === 'tilelayer';
+  const stampTileset = isTileLayerActive && activeTool === 'stamp' && selectedTiles
+    && tilesets.find((ts: any) => ts.name === selectedTiles.tilesetName);
+  const stampSize = stampTileset ? getBlock(selectedTiles!.tileIds, getTilesetColumns(stampTileset)) : null;
 
   return (
     <div className="main-area" style={{ ...STYLES.container, pointerEvents: opening ? 'none' : undefined }}>
@@ -644,14 +659,21 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                 <div style={STYLES.toolToggle}>
                     <button 
                         onClick={() => setActiveTool('stamp')}
-                        title="Stamp Tool"
+                        title="Stamp Tool: places all the selected tiles together"
                         style={STYLES.toolButton(activeTool === 'stamp')}
                     >
                         <Stamp size={18} />
                     </button>
                     <button 
+                        onClick={() => setActiveTool('draw')}
+                        title="Draw Tool: places a random one of the selected tiles in each cell"
+                        style={STYLES.toolButton(activeTool === 'draw')}
+                    >
+                        <Pencil size={18} />
+                    </button>
+                    <button 
                         onClick={() => setActiveTool('bucket')}
-                        title="Bucket Fill Tool"
+                        title="Bucket Fill Tool: fills with the selected tiles, at random if there are several"
                         style={STYLES.toolButton(activeTool === 'bucket')}
                     >
                         <PaintBucket size={18} />
@@ -702,7 +724,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                 visibleLayers={visibleLayers}
                 activeLayerIdx={activeLayerIdx}
                 zoom={zoom}
-                stampSize={isTileLayerActive && activeTool === 'stamp' ? activeTile : null}
+                stampSize={stampSize}
                 onCellClick={handleCellClick}
                 onMouseDown={handleMouseDown}
                 onMouseUp={handleMouseUp}
@@ -729,8 +751,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                                 .map(name => tilesets.find((ts: any) => ts.name === name))
                                 .filter(Boolean)}
                             tilesetPaths={tilesetPaths}
-                            selection={activeTile}
-                            onSelect={setActiveTile}
+                            selection={selectedTiles}
+                            onSelect={setSelectedTiles}
                         />
                     </div>
                 )}
