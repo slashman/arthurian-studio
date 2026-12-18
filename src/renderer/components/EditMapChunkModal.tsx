@@ -18,7 +18,6 @@ interface EditMapChunkModalProps {
 
 const STYLES = {
   modalContent: { width: '400px' } as React.CSSProperties,
-  gridContainer: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' } as React.CSSProperties,
   deleteBtn: { marginRight: 'auto', backgroundColor: '#ff4444' } as React.CSSProperties,
   openEditorBtn: { backgroundColor: '#007acc' } as React.CSSProperties,
   cancelBtn: { backgroundColor: '#444' } as React.CSSProperties,
@@ -234,27 +233,6 @@ const EditMapChunkModal: React.FC<EditMapChunkModalProps> = ({
                 </button>
             </div>
           </div>
-          {/* A new chunk goes in the clicked cell; only an existing one can be moved. */}
-          {chunk && (
-            <div style={STYLES.gridContainer}>
-              <div className="form-group">
-                <label>Grid X</label>
-                <input 
-                  type="number"
-                  value={editingChunk.x} 
-                  onChange={(e) => setEditingChunk({...editingChunk, x: parseInt(e.target.value) || 0})} 
-                />
-              </div>
-              <div className="form-group">
-                <label>Grid Y</label>
-                <input 
-                  type="number"
-                  value={editingChunk.y} 
-                  onChange={(e) => setEditingChunk({...editingChunk, y: parseInt(e.target.value) || 0})} 
-                />
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="modal-actions">

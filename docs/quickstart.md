@@ -28,7 +28,7 @@ Defines the fundamental metrics of your game world.
 
 ### Maps (Map Chunks)
 Manage the layout of your world by placing map files on the global grid.
-- **Grid Cell**: Clicking a cell allows you to assign a map chunk.
+- **Grid Cell**: Clicking a cell allows you to assign a map chunk. Drag a chunk to another cell to move it; dropping it on another chunk swaps them.
 - **Name**: Internal name for the chunk.
 - **Filename**: The Tiled JSON map file associated with this chunk.
 - **Coordinates**: The [X, Y] position on the world grid.

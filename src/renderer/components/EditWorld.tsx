@@ -1,8 +1,7 @@
 import React, { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Scenario } from '../types/ScenarioEntityTypes'
+import { Scenario, ScenarioMap } from '../types/ScenarioEntityTypes'
 import EditMapChunkModal from './EditMapChunkModal'
-import { useConfirm } from '../ConfirmContext'
 
 interface EditWorldProps {
   scenario: Scenario;
@@ -15,8 +14,9 @@ const EditWorld: React.FC<EditWorldProps> = ({
   onUpdateScenario,
   onOpenMapEditor
 }) => {
-  const confirm = useConfirm();
   const [editingPos, setEditingPos] = useState<{x: number, y: number} | null>(null);
+  const [dragFrom, setDragFrom] = useState<{x: number, y: number} | null>(null);
+  const [dropTarget, setDropTarget] = useState<{x: number, y: number} | null>(null);
 
   if (!scenario) return null;
 
@@ -30,44 +30,38 @@ const EditWorld: React.FC<EditWorldProps> = ({
     setEditingPos({ x, y });
   };
 
-  const handleConfirmChunk = async (updatedChunk: any | null) => {
+  const handleConfirmChunk = (updatedChunk: ScenarioMap | null) => {
     if (!editingPos) return;
 
-    let newMaps = [...scenario.maps];
-
-    if (updatedChunk === null) {
-      // Deletion
-      newMaps = newMaps.filter(m => !(m.x === editingPos.x && m.y === editingPos.y));
-    } else {
-      // Collision check if moving
-      const isMovingOrNew = !getChunkAt(editingPos.x, editingPos.y) || 
-                            updatedChunk.x !== editingPos.x || 
-                            updatedChunk.y !== editingPos.y;
-      
-      if (isMovingOrNew) {
-        const collision = scenario.maps.find(m => m.x === updatedChunk.x && m.y === updatedChunk.y && !(m.x === editingPos.x && m.y === editingPos.y));
-        if (collision) {
-          if (!await confirm(`A chunk ("${collision.name}") already exists at [${updatedChunk.x}, ${updatedChunk.y}]. Overwrite it?`)) {
-            return;
-          }
-          newMaps = newMaps.filter(m => !(m.x === updatedChunk.x && m.y === updatedChunk.y));
-        }
-      }
-
-      // Remove old position if it existed
-      newMaps = newMaps.filter(m => !(m.x === editingPos.x && m.y === editingPos.y));
-      // Add new/updated
-      newMaps.push(updatedChunk);
-    }
+    const newMaps = scenario.maps.filter(m => !(m.x === editingPos.x && m.y === editingPos.y));
+    if (updatedChunk) newMaps.push(updatedChunk);
 
     onUpdateScenario({ ...scenario, maps: newMaps });
     setEditingPos(null);
   };
 
+  const endDrag = () => {
+    setDragFrom(null);
+    setDropTarget(null);
+  };
+
+  /** Moves the dragged chunk to the given cell; a chunk already there swaps places with it. */
+  const handleDrop = (x: number, y: number) => {
+    if (dragFrom && !(dragFrom.x === x && dragFrom.y === y)) {
+      const newMaps = scenario.maps.map(m => {
+        if (m.x === dragFrom.x && m.y === dragFrom.y) return { ...m, x, y };
+        if (m.x === x && m.y === y) return { ...m, x: dragFrom.x, y: dragFrom.y };
+        return m;
+      });
+      onUpdateScenario({ ...scenario, maps: newMaps });
+    }
+    endDrag();
+  };
+
   return (
     <div className="main-area">
       <h2>Map Chunks</h2>
-      <p style={{ color: '#888', marginBottom: '20px' }}>Manage the layout of your world by placing map files on the global grid.</p>
+      <p style={{ color: '#888', marginBottom: '20px' }}>Manage the layout of your world by placing map files on the global grid. Drag a chunk to move it; dropping it on another chunk swaps them.</p>
 
       <div style={{ background: '#1a1a1a', borderRadius: '4px', padding: '20px', overflow: 'auto', border: '1px solid #333', height: 'calc(100vh - 180px)' }}>
           <div style={{ 
@@ -79,13 +73,38 @@ const EditWorld: React.FC<EditWorldProps> = ({
               {Array.from({ length: chunksHeight }).map((_, y) => (
                   Array.from({ length: chunksWidth }).map((_, x) => {
                       const chunk = getChunkAt(x, y);
+                      const isDragged = dragFrom?.x === x && dragFrom?.y === y;
+                      const isDropTarget = !isDragged && dropTarget?.x === x && dropTarget?.y === y;
                       return (
                           <div 
                               key={`${x}-${y}`}
                               onClick={() => handleGridClick(x, y)}
+                              draggable={!!chunk}
+                              onDragStart={(e) => {
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  e.dataTransfer.setData('text/plain', chunk?.name || '');
+                                  setDragFrom({ x, y });
+                              }}
+                              onDragOver={(e) => {
+                                  if (!dragFrom) return;
+                                  e.preventDefault();
+                                  e.dataTransfer.dropEffect = 'move';
+                                  if (dropTarget?.x !== x || dropTarget?.y !== y) setDropTarget({ x, y });
+                              }}
+                              onDragLeave={(e) => {
+                                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                                      setDropTarget(prev => prev?.x === x && prev?.y === y ? null : prev);
+                                  }
+                              }}
+                              onDrop={(e) => {
+                                  e.preventDefault();
+                                  handleDrop(x, y);
+                              }}
+                              onDragEnd={endDrag}
                               style={{
-                                  border: '1px solid #444',
-                                  background: chunk ? '#2d2d2d' : '#111',
+                                  border: `1px solid ${isDropTarget ? '#007acc' : '#444'}`,
+                                  background: isDropTarget ? '#094771' : chunk ? '#2d2d2d' : '#111',
+                                  opacity: isDragged ? 0.4 : 1,
                                   borderRadius: '4px',
                                   padding: '10px',
                                   cursor: 'pointer',

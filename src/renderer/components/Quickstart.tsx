@@ -59,7 +59,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </section>
 
         <SectionLink icon={Globe} label="1. World Configuration" tab="world-config">
-          Defines the fundamental metrics of your game world (Tile Size, Chunks) and allows managing the layout of your world by placing map files on the global grid in <strong>Maps</strong>.
+          Defines the fundamental metrics of your game world (Tile Size, Chunks) and allows managing the layout of your world by placing map files on the global grid in <strong>Maps</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them.
         </SectionLink>
 
         <SectionLink icon={Layers} label="2. Tilesets" tab="tilesets">
