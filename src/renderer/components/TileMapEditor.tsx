@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { Save, Undo, Redo, BoxSelect, Stamp, Pencil, PaintBucket, Eraser } from 'lucide-react'
+import { Save, Undo, Redo, BoxSelect, BrickWall, Stamp, Pencil, PaintBucket, Eraser } from 'lucide-react'
 import { useProject } from '../ProjectContext'
 import { useAlert } from '../AlertContext'
 import { ScenarioConfig, ScenarioMap } from '../types/ScenarioEntityTypes'
@@ -15,6 +15,8 @@ import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
 import mapStructure from '../mapStructure.json'
 import { getArea, MapArea, pickRandom, selectFromMap, snapToStroke, TileSelection } from '../tileSelection'
+import { MaskLayerName, Metatile, METATILES } from '../metatiles'
+import MetatilePicker from './MetatilePicker'
 import { getFloorPrefix } from '../mapFloors'
 import { getMapPath, loadMapFile, LoadedMap } from '../loadMapFile'
 
@@ -76,7 +78,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   const [activeLayerIdx, setActiveLayerIdx] = useState<number>(0);
   const [selectedTiles, setSelectedTiles] = useState<TileSelection | null>(null);
   const [selectedArea, setSelectedArea] = useState<MapArea | null>(null); // Where in the map the tiles were selected
-  const [activeTool, setActiveTool] = useState<'select' | 'stamp' | 'draw' | 'bucket' | 'delete'>('stamp');
+  const [activeTool, setActiveTool] = useState<'select' | 'stamp' | 'draw' | 'bucket' | 'delete' | 'special'>('stamp');
+  const [activeMetatile, setActiveMetatile] = useState<Metatile>(METATILES[0]);
   const [zoom, setZoom] = useState(1);
   const [editingObject, setEditingObject] = useState<MapObject | null>(null);
   const [isNewObject, setIsNewObject] = useState(false);
@@ -91,6 +94,20 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
     const layerName = mapData.layers[lIdx].name;
     return mapObjectTypes.layerCategories.find(cat => layerName.includes(cat)) || null;
   };
+
+  // The special stamp works on the floor of the active layer, whichever layer that is
+  const activeFloor = getLayerFloor(mapData?.layers[activeLayerIdx]?.name);
+  const getMaskLayerIdx = (name: MaskLayerName): number =>
+    mapData ? mapData.layers.findIndex((l: any) => l.type === 'tilelayer' && l.name === getFloorPrefix(activeFloor) + name) : -1;
+  const solidLayerIdx = getMaskLayerIdx('SolidTiles');
+  const opaqueLayerIdx = getMaskLayerIdx('OpaqueTiles');
+  const hasMaskLayers = solidLayerIdx !== -1 && opaqueLayerIdx !== -1;
+
+  // Show what the special stamp places, as maps have their SolidTiles hidden
+  useEffect(() => {
+    if (activeTool !== 'special' || !hasMaskLayers) return;
+    setVisibleLayers(prev => ({ ...prev, [solidLayerIdx]: true, [opaqueLayerIdx]: true }));
+  }, [activeTool, hasMaskLayers, solidLayerIdx, opaqueLayerIdx, tilesetPaths]); // New paths come with each loaded map
 
   const applyLoadedMap = ({ mapData: json, tilesetPaths: paths }: LoadedMap) => {
     setMapData(json, true);
@@ -440,7 +457,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
     const col = tIdx % width;
     const row = Math.floor(tIdx / width);
 
-    if (layer.type === 'objectgroup') {
+    if (layer.type === 'objectgroup' && activeTool !== 'special') {
         // Only allow interaction on the initial mousedown or a single click, not during a drag movement
         if (isMouseDown.current && lastProcessedPos.current) return;
 
@@ -478,7 +495,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
         if (isMouseDown.current) {
             lastProcessedPos.current = { col, row };
         }
-    } else if (layer.type === 'tilelayer') {
+    } else if (layer.type === 'tilelayer' || activeTool === 'special') {
         if (lIdx !== activeLayerIdx) return;
 
         if (activeTool === 'bucket') {
@@ -530,10 +547,19 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
     }
   };
 
-  /** Applies the stamp, draw or delete tool at a position. The parts of a stamp outside the map are left out. */
+  /** Applies the stamp, draw, delete or special stamp tool at a position. The parts of a stamp outside the map are left out. */
   const stampAt = (lIdx: number, col: number, row: number) => {
     if (activeTool === 'delete') {
         setTile(lIdx, row * mapData.width + col, 0);
+        return;
+    }
+    if (activeTool === 'special') {
+        if (!hasMaskLayers) return;
+        // Any tile would do. This is the first one of the terrain tileset, as 0 in the file means no tile.
+        const terrain = mapData.tilesets.find((ts: any) => ts.name === 'terrain') || mapData.tilesets[0];
+        const tIdx = row * mapData.width + col;
+        setTile(solidLayerIdx, tIdx, activeMetatile.isSolid ? terrain.firstgid : 0);
+        setTile(opaqueLayerIdx, tIdx, activeMetatile.isOpaque ? terrain.firstgid : 0);
         return;
     }
     if (!selectedTiles) return;
@@ -628,6 +654,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
   const { width, height, tilewidth, tileheight, layers, tilesets } = mapData;
   const sharedBy = maps.filter(m => m.filename === filename).length;
   const isTileLayerActive = layers[activeLayerIdx]?.type === 'tilelayer';
+  const showsPalette = isTileLayerActive || activeTool === 'special';
 
   return (
     <div className="main-area" style={{ ...STYLES.container, pointerEvents: opening ? 'none' : undefined }}>
@@ -674,6 +701,13 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                         style={STYLES.toolButton(activeTool === 'stamp')}
                     >
                         <Stamp size={18} />
+                    </button>
+                    <button 
+                        onClick={() => setActiveTool('special')}
+                        title="Special Stamp Tool: places walls, windows and air on the current floor"
+                        style={STYLES.toolButton(activeTool === 'special')}
+                    >
+                        <BrickWall size={18} />
                     </button>
                     <button 
                         onClick={() => setActiveTool('draw')}
@@ -744,7 +778,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
             />
 
             <div style={STYLES.sidebar}>
-                <div style={isTileLayerActive ? STYLES.layersSectionCompact : STYLES.layersSection}>
+                <div style={showsPalette ? STYLES.layersSectionCompact : STYLES.layersSection}>
                     <MapLayerSidebar
                         layers={layers}
                         visibleLayers={visibleLayers}
@@ -759,8 +793,19 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                     />
                 </div>
 
-                {/* Tiles are only painted on tile layers, so the palette shows only for one. */}
-                {isTileLayerActive && (
+                {/* Tiles are only painted on tile layers, so the palette shows only for one.
+                    The special stamp has its own, and always the same layers to paint on. */}
+                {activeTool === 'special' && (
+                    <div style={STYLES.paletteSection}>
+                        <MetatilePicker
+                            selected={activeMetatile}
+                            onSelect={setActiveMetatile}
+                            floor={activeFloor}
+                            isAvailable={hasMaskLayers}
+                        />
+                    </div>
+                )}
+                {isTileLayerActive && activeTool !== 'special' && (
                     <div style={STYLES.paletteSection}>
                         <TilesetPicker 
                             tilesets={SPECIAL_TILESETS

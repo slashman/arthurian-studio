@@ -1,3 +1,5 @@
+import { createMaskMarker, getMaskLayerName } from './metatiles'
+
 export const getTilesetForGid = (tilesets: any[], gid: number) => {
   for (let i = tilesets.length - 1; i >= 0; i--) {
     if (gid >= tilesets[i].firstgid) {
@@ -29,7 +31,15 @@ export const drawMap = (
 
     ctx.globalAlpha = layer.opacity ?? 1;
 
-    if (layer.type === 'tilelayer') {
+    const maskLayerName = getMaskLayerName(layer.name);
+    if (layer.type === 'tilelayer' && maskLayerName) {
+      // The game never draws these, and which tile is in each cell makes no difference
+      const marker = createMaskMarker(maskLayerName, tilewidth, tileheight, scale);
+      layer.data.forEach((gid: number, tIdx: number) => {
+        if (gid === 0) return;
+        ctx.drawImage(marker, (tIdx % layer.width) * tilewidth, Math.floor(tIdx / layer.width) * tileheight, tilewidth, tileheight);
+      });
+    } else if (layer.type === 'tilelayer') {
       layer.data.forEach((gid: number, tIdx: number) => {
         if (gid === 0) return;
         const ts = getTilesetForGid(tilesets, gid);
