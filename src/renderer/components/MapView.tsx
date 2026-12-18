@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { drawMap } from '../drawMap';
 import { useTilesetImages } from '../hooks/useTilesetImages';
-import { snapToStroke } from '../tileSelection';
+import { MapArea, snapToStroke } from '../tileSelection';
 import { ScenarioMap } from '../types/ScenarioEntityTypes';
 import NeighborChunk, { Neighbor } from './NeighborChunk';
 
@@ -22,12 +22,15 @@ interface MapViewProps {
   zoom: number;
   /** Size in tiles of what the active tool places, if it's more than one. */
   stampSize?: { cols: number, rows: number } | null;
+  /** Whether dragging selects an area, shown while this is on. */
+  isSelecting: boolean;
+  selectedArea: MapArea | null;
   onCellClick: (lIdx: number, tIdx: number) => void;
   onMouseDown?: () => void;
   onMouseUp?: () => void;
 }
 
-const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, stampSize, onCellClick, onMouseDown, onMouseUp }) => {
+const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, stampSize, isSelecting, selectedArea, onCellClick, onMouseDown, onMouseUp }) => {
   const { width, height, tilewidth, tileheight, layers } = mapData;
   const mapWidth = width * tilewidth;
   const mapHeight = height * tileheight;
@@ -100,12 +103,14 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const x = (e.clientX - rect.left) / zoom;
-    const y = (e.clientY - rect.top) / zoom;
-    
-    const col = Math.floor(x / tilewidth);
-    const row = Math.floor(y / tileheight);
-    
+    let col = Math.floor((e.clientX - rect.left) / zoom / tilewidth);
+    let row = Math.floor((e.clientY - rect.top) / zoom / tileheight);
+    if (isSelecting && isMouseDown.current) {
+        // Reach the edges even if the mouse left the map quickly
+        col = Math.min(width - 1, Math.max(0, col));
+        row = Math.min(height - 1, Math.max(0, row));
+    }
+
     if (col >= 0 && col < width && row >= 0 && row < height) {
         setHoverPos({ col, row });
         if (isMouseDown.current) {
@@ -118,7 +123,8 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
     }
   };
 
-  const handleMouseLeave = () => {
+  const handleMouseLeave = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (isSelecting && isMouseDown.current) handleMouseMove(e);
     setHoverPos(null);
     if (isMouseDown.current) {
         isMouseDown.current = false;
@@ -210,6 +216,20 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
         />
 
         {/* Hover Highlight - keeping as DOM for simpler interaction feedback */}
+        {isSelecting && selectedArea && (
+            <div style={{
+                position: 'absolute',
+                left: selectedArea.x * tilewidth * zoom,
+                top: selectedArea.y * tileheight * zoom,
+                width: selectedArea.cols * tilewidth * zoom,
+                height: selectedArea.rows * tileheight * zoom,
+                backgroundColor: 'rgba(0, 122, 204, 0.2)',
+                border: '1px dashed #fff',
+                pointerEvents: 'none',
+                boxSizing: 'border-box'
+            }} />
+        )}
+
         {hoverArea && (
             <div style={{
                 position: 'absolute',

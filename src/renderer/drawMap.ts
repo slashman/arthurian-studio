@@ -1,4 +1,4 @@
-const getTilesetForGid = (tilesets: any[], gid: number) => {
+export const getTilesetForGid = (tilesets: any[], gid: number) => {
   for (let i = tilesets.length - 1; i >= 0; i--) {
     if (gid >= tilesets[i].firstgid) {
       return tilesets[i];

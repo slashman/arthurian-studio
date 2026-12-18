@@ -1,16 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getBlock, getTilesetColumns, TileSelection } from '../tileSelection';
+import { getBlock, getTilesetColumns, selectFromPalette, TileSelection } from '../tileSelection';
+import TileSelectionPreview from './TileSelectionPreview';
 
 interface TilesetPickerProps {
     /** The map's special tilesets (terrain, items): the only ones the game draws in tile layers. */
     tilesets: any[];
+    /** All of the map's tilesets, to show a selection made in the map. */
+    mapTilesets: any[];
     tilesetPaths: Record<string, string>;
     selection: TileSelection | null;
     /** Called with null when the last selected tile is removed. */
     onSelect: (selection: TileSelection | null) => void;
 }
 
-const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, selection, onSelect }) => {
+const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, tilesetPaths, selection, onSelect }) => {
     const [selectedTilesetIndex, setSelectedTilesetIndex] = useState(0);
     // The tile where the drag began, and the tiles it adds to (or removes from) with Ctrl
     const drag = useRef<{ start: number, base: number[], isRemoving: boolean } | null>(null);
@@ -39,7 +42,9 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, s
 
     const tiles = Array.from({ length: totalTiles }, (_, i) => i);
 
-    const selectedIds = selection?.tilesetName === currentTileset.name ? selection.tileIds : [];
+    const selectedIds = selection?.source === 'palette' && selection.tiles[0].tilesetName === currentTileset.name
+        ? selection.tiles.map(tile => tile.tileId)
+        : [];
 
     /** Selects the block between the start of the drag and a tile at the opposite corner. */
     const dragTo = (tileId: number) => {
@@ -53,7 +58,7 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, s
                 else ids.add(r * columns + c);
             }
         }
-        onSelect(ids.size > 0 ? { tilesetName: currentTileset.name, tileIds: [...ids].sort((a, b) => a - b) } : null);
+        onSelect(selectFromPalette(currentTileset, [...ids]));
     };
 
     const handleMouseDown = (e: React.MouseEvent, tileId: number) => {
@@ -144,44 +149,9 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, tilesetPaths, s
             {/* Selection Preview */}
             <div style={{ padding: '10px', borderTop: '1px solid #333', background: '#252526' }}>
                 <div style={{ fontSize: '0.75rem', color: '#888', marginBottom: '5px' }}>Selected Tiles (drag or Ctrl+click for several)</div>
-                {selection ? (() => {
-                    const activeTs = tilesets.find(t => t.name === selection.tilesetName);
-                    if (!activeTs) return <div style={{ fontSize: '0.8rem', color: '#555' }}>None</div>;
-
-                    const activeCols = getTilesetColumns(activeTs);
-                    const { tileIds } = selection;
-                    const block = getBlock(tileIds, activeCols);
-                    const isFullBlock = block.cols * block.rows === tileIds.length;
-
-                    return (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            {/* Tiles that don't make a full block are listed one after the other */}
-                            <div style={{ maxWidth: '160px', maxHeight: '80px', overflow: 'auto', border: '1px solid #444' }}>
-                                <div style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: `repeat(${isFullBlock ? block.cols : Math.min(tileIds.length, 6)}, ${activeTs.tilewidth}px)`
-                                }}>
-                                    {tileIds.map(id => (
-                                        <div key={id} style={{
-                                            width: activeTs.tilewidth,
-                                            height: activeTs.tileheight,
-                                            backgroundImage: `url("${tilesetPaths[selection.tilesetName]}")`,
-                                            backgroundPosition: `-${(id % activeCols) * activeTs.tilewidth}px -${Math.floor(id / activeCols) * activeTs.tileheight}px`,
-                                            backgroundRepeat: 'no-repeat',
-                                            imageRendering: 'pixelated'
-                                        }} />
-                                    ))}
-                                </div>
-                            </div>
-                            <div style={{ fontSize: '0.8rem' }}>
-                                <div style={{ fontWeight: 'bold' }}>{selection.tilesetName}</div>
-                                <div style={{ color: '#aaa' }}>
-                                    {tileIds.length === 1 ? `ID: ${tileIds[0]}` : `${tileIds.length} tiles${isFullBlock ? ` (${block.cols}x${block.rows})` : ''}`}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })() : (
+                {selection ? (
+                    <TileSelectionPreview selection={selection} tilesets={mapTilesets} tilesetPaths={tilesetPaths} />
+                ) : (
                     <div style={{ fontSize: '0.8rem', color: '#555' }}>None</div>
                 )}
             </div>
