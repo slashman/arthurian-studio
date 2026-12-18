@@ -147,6 +147,8 @@ export const useMapHistory = (initialMapData: any) => {
         undo, 
         redo, 
         canUndo: undoStack.length > 0, 
-        canRedo: redoStack.length > 0 
+        canRedo: redoStack.length > 0,
+        /** The action that led to the current state, or null if there are none to undo. */
+        lastAction: undoStack.length > 0 ? undoStack[undoStack.length - 1] : null
     };
 };

@@ -1,18 +1,21 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { Save, Undo, Redo, Edit3, PaintBucket, Eraser } from 'lucide-react'
 import { useProject } from '../ProjectContext'
 import { useAlert } from '../AlertContext'
-import { useMapHistory } from '../hooks/useMapHistory'
+import { ScenarioConfig, ScenarioMap } from '../types/ScenarioEntityTypes'
+import { MapAction, useMapHistory } from '../hooks/useMapHistory'
 import MapLayerSidebar from './MapLayerSidebar'
+import CreateChunkModal from './CreateChunkModal'
 import MapView from './MapView'
 import TilesetPicker from './TilesetPicker'
 import { MAP_TOOLBAR_STYLES } from './mapToolbarStyles'
-import { getAssetByKey, getAssetMediaUrl } from './AssetPreview'
+import { Neighbor } from './NeighborChunk'
 import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
 import mapStructure from '../mapStructure.json'
-import { getFloorPrefix, repairFloorLayerNames } from '../mapFloors'
+import { getFloorPrefix } from '../mapFloors'
+import { getMapPath, loadMapFile, LoadedMap } from '../loadMapFile'
 
 /** Floor number a layer belongs to, from its "<n> - <name>" prefix (floor 1 is unprefixed). */
 const getLayerFloor = (name: string) => {
@@ -20,21 +23,31 @@ const getLayerFloor = (name: string) => {
     return match ? parseInt(match[1], 10) : 1;
 };
 
-const loadImage = (src: string) => new Promise<HTMLImageElement | null>(resolve => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-});
-
 interface TileMapEditorProps {
-  filename: string;
+  /** The chunk being edited. Its map file is what gets edited, so chunks sharing it change too. */
+  chunk: ScenarioMap;
+  /** All the chunks in the world, to show this one's neighbors. */
+  maps: ScenarioMap[];
+  worldConfig: ScenarioConfig;
+  onOpenChunk: (x: number, y: number) => void;
+  onCreateChunk: (x: number, y: number, filename: string) => void;
+}
+
+/** Where the user is going: an existing chunk, or an empty position to create one in. */
+interface LeaveTarget {
+    x: number;
+    y: number;
+    chunk?: ScenarioMap;
 }
 
 const STYLES = {
     ...MAP_TOOLBAR_STYLES,
     container: { padding: 0, overflow: 'hidden', height: '100%', display: 'flex', flexDirection: 'column' } as React.CSSProperties,
-    saveButton: { display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 15px' } as React.CSSProperties,
+    toolbarLeft: { ...MAP_TOOLBAR_STYLES.toolbarLeft, minWidth: 0 } as React.CSSProperties,
+    // Takes the squeeze in narrow windows, so the buttons keep their size
+    heading: { minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' } as React.CSSProperties,
+    ellipsis: { overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties,
+    saveButton: { flexShrink: 0, whiteSpace: 'nowrap', marginLeft: '20px', display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 15px' } as React.CSSProperties,
     mainContent: { display: 'flex', flexGrow: 1, overflow: 'hidden' } as React.CSSProperties,
     sidebar: { width: '300px', display: 'flex', flexDirection: 'column', borderLeft: '1px solid #333' } as React.CSSProperties,
     layersSection: { flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } as React.CSSProperties,
@@ -42,11 +55,19 @@ const STYLES = {
     paletteSection: { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: '1px solid #333' } as React.CSSProperties
 };
 
-const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
+const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig, onOpenChunk, onCreateChunk }) => {
+  const { filename } = chunk;
   const { projectData } = useProject();
   const showAlert = useAlert();
-  const { mapData, setMapData, performAction, undo, redo, canUndo, canRedo } = useMapHistory(null);
+  const { mapData, setMapData, performAction, undo, redo, canUndo, canRedo, lastAction } = useMapHistory(null);
+  const [savedAction, setSavedAction] = useState<MapAction | null>(null); // lastAction as of the last save
   const [loading, setLoading] = useState(true);
+  const [opening, setOpening] = useState(false); // loading the map of a neighbor to move to it
+  const [leavingTo, setLeavingTo] = useState<LeaveTarget | null>(null); // asking about unsaved changes
+  const [neighborMaps, setNeighborMaps] = useState<Record<string, LoadedMap | null>>({}); // by filename
+  const [creatingAt, setCreatingAt] = useState<{ x: number, y: number } | null>(null);
+  const openedFile = useRef<string | null>(null);
+  const isMounted = useRef(true);
   const [saving, setSaving] = useState(false);
   const [tilesetPaths, setTilesetPaths] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -67,137 +88,84 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
     return mapObjectTypes.layerCategories.find(cat => layerName.includes(cat)) || null;
   };
 
-  const getMapPath = () => {
-    if (!projectData || !filename) return null;
-    const lastSlash = Math.max(projectData.filePath.lastIndexOf('/'), projectData.filePath.lastIndexOf('\\'));
-    const projectDir = projectData.filePath.substring(0, lastSlash);
-    const mapsDir = projectDir + (projectDir.includes('/') ? '/maps' : '\\maps');
-    return mapsDir + (mapsDir.includes('/') ? '/' : '\\') + filename;
+  const applyLoadedMap = ({ mapData: json, tilesetPaths: paths }: LoadedMap) => {
+    setMapData(json, true);
+    setSavedAction(null);
+
+    // Initialize visibility
+    const visibility: Record<number, boolean> = {};
+    json.layers.forEach((l: any, idx: number) => {
+        visibility[idx] = l.visible !== false;
+    });
+    setVisibleLayers(visibility);
+
+    // Default active layer to the first tilelayer found
+    const firstTileLayerIdx = json.layers.findIndex((l: any) => l.type === 'tilelayer');
+    if (firstTileLayerIdx !== -1) {
+        setActiveLayerIdx(firstTileLayerIdx);
+    }
+    setTilesetPaths(paths);
   };
 
   useEffect(() => {
+    if (openedFile.current === filename) {
+        // Already loaded by openChunk
+        openedFile.current = null;
+        return;
+    }
+
     const loadMap = async () => {
-      const mapPath = getMapPath();
-      if (!mapPath) return;
+      if (!projectData || !filename) return;
 
       setLoading(true);
       setError(null);
 
       try {
-        const content = await window.electron.loadFile(mapPath);
-        if (!content) {
-          setError(`Could not find map file: ${mapPath}`);
-          setLoading(false);
-          return;
-        }
-
-        const json = JSON.parse(content);
-        repairFloorLayerNames(json.layers);
-        
-        // PRE-DECODE all tile layers into Uint32Array
-        json.layers.forEach((layer: any) => {
-            if (layer.type === 'tilelayer') {
-                if (layer.encoding === 'base64') {
-                    const binaryString = window.atob(layer.data);
-                    const bytes = new Uint8Array(binaryString.length);
-                    for (let i = 0; i < binaryString.length; i++) {
-                        bytes[i] = binaryString.charCodeAt(i);
-                    }
-                    layer.data = new Uint32Array(bytes.buffer);
-                } else if (Array.isArray(layer.data)) {
-                    layer.data = new Uint32Array(layer.data);
-                }
-            }
-        });
-
-        setMapData(json, true);
-
-        // Initialize visibility
-        const visibility: Record<number, boolean> = {};
-        json.layers.forEach((l: any, idx: number) => {
-            visibility[idx] = l.visible !== false;
-        });
-        setVisibleLayers(visibility);
-
-        // Default active layer to the first tilelayer found
-        const firstTileLayerIdx = json.layers.findIndex((l: any) => l.type === 'tilelayer');
-        if (firstTileLayerIdx !== -1) {
-            setActiveLayerIdx(firstTileLayerIdx);
-        }
-
-        // Resolve tileset paths
-        const lastSlash = Math.max(projectData!.filePath.lastIndexOf('/'), projectData!.filePath.lastIndexOf('\\'));
-        const projectDir = projectData!.filePath.substring(0, lastSlash);
-        const mapsDir = projectDir + (projectDir.includes('/') ? '/maps' : '\\maps');
-
-        const paths: Record<string, string> = {};
-        for (const ts of json.tilesets) {
-            const imgPathRelative = ts.image;
-            let fullImgPath = mapsDir + (mapsDir.includes('/') ? '/' : '\\') + imgPathRelative;
-            
-            // Check if file exists at original path, if not try project res folder
-            const fileExists = await window.electron.loadFile(fullImgPath).then(c => !!c).catch(() => false);
-            
-            if (!fileExists) {
-                const imgFilename = imgPathRelative.split(/[/\\]/).pop();
-                const resPath = projectDir + (projectDir.includes('/') ? '/res/' : '\\res\\') + imgFilename;
-                const resExists = await window.electron.loadFile(resPath).then(c => !!c).catch(() => false);
-                if (resExists) {
-                    fullImgPath = resPath;
-                }
-            }
-            
-            paths[ts.name] = `media:///${fullImgPath.replace(/\\/g, '/')}`;
-        }
-
-        // The runtime binds the map's "terrain" and "items" tilesets to the assets with the
-        // same keys and ignores the images the map file names, so the editor draws from them too.
-        for (const name of SPECIAL_TILESETS) {
-            const ts = json.tilesets.find((t: any) => t.name === name);
-            const asset = getAssetByKey(projectData, name);
-            if (!ts || !asset || asset.type !== 'spritesheet') continue;
-            const url = getAssetMediaUrl(projectData!.filePath, asset.url);
-            const img = await loadImage(url);
-            if (!img) {
-                console.warn(`Could not load the "${name}" asset image: ${asset.url}`);
-                continue;
-            }
-            paths[name] = url;
-            // Keep the embedded tileset's geometry in step with the asset's image.
-            const tw = asset.width || ts.tilewidth;
-            const th = asset.height || ts.tileheight;
-            const columns = Math.floor(img.naturalWidth / tw);
-            const rows = Math.floor(img.naturalHeight / th);
-            Object.assign(ts, {
-                tilewidth: tw,
-                tileheight: th,
-                imagewidth: img.naturalWidth,
-                imageheight: img.naturalHeight,
-                columns,
-                tilecount: columns * rows
-            });
-            const nextTs = json.tilesets
-                .filter((t: any) => t.firstgid > ts.firstgid)
-                .sort((a: any, b: any) => a.firstgid - b.firstgid)[0];
-            if (nextTs && ts.firstgid + ts.tilecount > nextTs.firstgid) {
-                console.warn(`The "${name}" asset has ${ts.tilecount} tiles, which overlaps the "${nextTs.name}" tileset's gids.`);
-            }
-        }
-        setTilesetPaths(paths);
-        setLoading(false);
+        applyLoadedMap(await loadMapFile(projectData, filename));
       } catch (e) {
         console.error('Error loading map:', e);
         setError(`Error loading map: ${e instanceof Error ? e.message : String(e)}`);
-        setLoading(false);
       }
+      setLoading(false);
     };
 
     loadMap();
-  }, [filename, projectData]);
+    // Not on every change to the project, as adding a chunk must keep the unsaved changes to the map
+  }, [filename, projectData?.filePath]);
 
-  const handleSave = async () => {
-    const mapPath = getMapPath();
-    if (!mapPath || !mapData) return;
+  useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
+
+  const neighbors = useMemo<Neighbor[]>(() => maps
+    .map(m => ({ chunk: m, dx: m.x - chunk.x, dy: m.y - chunk.y, isSameFile: m.filename === filename, map: neighborMaps[m.filename] }))
+    .filter(({ chunk: m, dx, dy }) => m.filename && Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && (dx !== 0 || dy !== 0)),
+    [maps, chunk.x, chunk.y, filename, neighborMaps]);
+  const emptyCells = [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => ({ x: chunk.x + dx, y: chunk.y + dy })))
+    .filter(({ x, y }) => x >= 0 && x < worldConfig.chunksWidth && y >= 0 && y < worldConfig.chunksHeight)
+    .filter(({ x, y }) => !maps.some(m => m.x === x && m.y === y && m.filename));
+  const neighborFiles = [...new Set(neighbors.filter(n => !n.isSameFile).map(n => n.chunk.filename))];
+
+  // Load the neighbors' maps, once the one to edit is there, and drop those no longer around
+  useEffect(() => {
+    if (loading || !projectData) return;
+    let cancelled = false;
+    setNeighborMaps(prev => Object.fromEntries(Object.entries(prev).filter(([file]) => neighborFiles.includes(file))));
+    neighborFiles.filter(file => !neighborMaps[file]).forEach(async file => {
+        const map = await loadMapFile(projectData, file).catch(e => {
+            console.error(`Error loading neighbor map ${file}:`, e);
+            return null;
+        });
+        if (!cancelled) setNeighborMaps(prev => ({ ...prev, [file]: map }));
+    });
+    return () => { cancelled = true; };
+  }, [neighborFiles.join('|'), loading, projectData?.filePath]);
+
+  /** Returns whether the map was saved. */
+  const handleSave = async (showSuccess = true) => {
+    if (!projectData || !mapData) return false;
+    const mapPath = getMapPath(projectData, filename);
 
     setSaving(true);
     try {
@@ -227,16 +195,74 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
 
         const success = await window.electron.saveData(mapPath, dataToSave);
         if (success) {
-            showAlert('Map saved successfully!');
+            setSavedAction(lastAction);
+            if (showSuccess) showAlert('Map saved successfully!');
         } else {
             showAlert('Failed to save map.');
         }
+        return success;
     } catch (e) {
         console.error('Error saving map:', e);
         showAlert(`Error saving map: ${e instanceof Error ? e.message : String(e)}`);
+        return false;
     } finally {
         setSaving(false);
     }
+  };
+
+  /** Moves to a chunk, loading its map file if it isn't the one loaded already, or to discard its changes. */
+  const openChunk = async (target: ScenarioMap, discardChanges: boolean) => {
+    const isSameFile = target.filename === filename;
+    if (!isSameFile || discardChanges) {
+        // The current map stays on screen until the new one can replace it
+        setOpening(true);
+        try {
+            const loaded = await loadMapFile(projectData!, target.filename);
+            if (!isMounted.current) return;
+            applyLoadedMap(loaded);
+            if (!isSameFile) openedFile.current = target.filename;
+            // The map just left is now a neighbor. With discarded changes, it's loaded again.
+            if (!discardChanges) setNeighborMaps(prev => ({ ...prev, [filename]: { mapData, tilesetPaths } }));
+        } catch (e) {
+            console.error('Error loading map:', e);
+            showAlert(`Error loading map: ${e instanceof Error ? e.message : String(e)}`);
+            return;
+        } finally {
+            setOpening(false);
+        }
+    }
+    onOpenChunk(target.x, target.y);
+  };
+
+  const hasUnsavedChanges = lastAction !== savedAction;
+
+  const handleOpenNeighbor = ({ chunk: target, isSameFile }: Neighbor) => {
+    if (saving || opening) return;
+    // A neighbor using the same map file keeps the loaded map, along with any unsaved changes.
+    if (hasUnsavedChanges && !isSameFile) setLeavingTo({ x: target.x, y: target.y, chunk: target });
+    else openChunk(target, false);
+  };
+
+  const handleClickEmptyCell = (x: number, y: number) => {
+    if (saving || opening) return;
+    if (hasUnsavedChanges) setLeavingTo({ x, y });
+    else setCreatingAt({ x, y });
+  };
+
+  /** Goes on with what the prompt about unsaved changes was holding. */
+  const handleLeave = async ({ x, y, chunk: target }: LeaveTarget, save: boolean) => {
+    const canLeave = !save || await handleSave(false);
+    setLeavingTo(null);
+    if (!canLeave) return;
+    if (target) await openChunk(target, !save);
+    else setCreatingAt({ x, y });
+  };
+
+  const handleCreateChunk = (x: number, y: number, newFilename: string) => {
+    setCreatingAt(null);
+    onCreateChunk(x, y, newFilename);
+    // Any changes still unsaved are those the user chose not to save
+    openChunk({ name: '', filename: newFilename, x, y }, hasUnsavedChanges);
   };
 
   const toggleLayer = (idx: number) => {
@@ -306,6 +332,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (opening || leavingTo || creatingAt) return;
       if (e.ctrlKey && e.key === 'z') {
         e.preventDefault();
         undo();
@@ -316,7 +343,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo]);
+  }, [undo, redo, opening, leavingTo, creatingAt]);
 
   const handleMouseDown = () => {
     isMouseDown.current = true;
@@ -564,15 +591,20 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
   if (!mapData) return null;
 
   const { width, height, tilewidth, tileheight, layers, tilesets } = mapData;
+  const sharedBy = maps.filter(m => m.filename === filename).length;
   const isTileLayerActive = layers[activeLayerIdx]?.type === 'tilelayer';
 
   return (
-    <div className="main-area" style={STYLES.container}>
+    <div className="main-area" style={{ ...STYLES.container, pointerEvents: opening ? 'none' : undefined }}>
         <div style={STYLES.toolbar}>
             <div style={STYLES.toolbarLeft}>
-                <div>
-                    <h2 style={STYLES.title}>Map Editor: {filename}</h2>
-                    <div style={STYLES.subtitle}>{width}x{height} tiles ({tilewidth}x{tileheight})</div>
+                <div style={STYLES.heading}>
+                    <h2 style={{ ...STYLES.title, ...STYLES.ellipsis }} title={filename}>Map Editor: {filename}</h2>
+                    <div style={{ ...STYLES.subtitle, ...STYLES.ellipsis }}>
+                        Chunk [{chunk.x}, {chunk.y}]{chunk.name && ` "${chunk.name}"`}
+                        {sharedBy > 1 && ` - map file shared by ${sharedBy} chunks`}
+                        {` - ${width}x${height} tiles (${tilewidth}x${tileheight})`}
+                    </div>
                 </div>
                 <div style={STYLES.historyControls}>
                     <button
@@ -632,7 +664,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
                 </div>
 
             <button 
-                onClick={handleSave} 
+                onClick={() => handleSave()} 
                 disabled={saving}
                 className="button-primary"
                 style={STYLES.saveButton}
@@ -644,6 +676,11 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
         
         <div style={STYLES.mainContent}>
             <MapView 
+                chunk={chunk}
+                neighbors={neighbors}
+                onOpenNeighbor={handleOpenNeighbor}
+                emptyCells={emptyCells}
+                onClickEmptyCell={handleClickEmptyCell}
                 mapData={mapData}
                 tilesetPaths={tilesetPaths}
                 visibleLayers={visibleLayers}
@@ -682,6 +719,30 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ filename }) => {
                 )}
             </div>
         </div>
+
+        {creatingAt && (
+            <CreateChunkModal
+                x={creatingAt.x}
+                y={creatingAt.y}
+                onCancel={() => setCreatingAt(null)}
+                onConfirm={newFilename => handleCreateChunk(creatingAt.x, creatingAt.y, newFilename)}
+            />
+        )}
+
+        {leavingTo && (
+            <div className="modal-overlay" style={{ zIndex: 4000 }}>
+                <div className="modal-content" style={{ width: '420px' }}>
+                    <div className="modal-body">
+                        Save changes to {filename} before {leavingTo.chunk ? 'opening the' : 'creating a'} chunk at {leavingTo.x},{leavingTo.y}?
+                    </div>
+                    <div className="modal-actions">
+                        <button onClick={() => setLeavingTo(null)} disabled={saving} style={{ backgroundColor: '#444' }}>Cancel</button>
+                        <button onClick={() => handleLeave(leavingTo, false)} disabled={saving} style={{ backgroundColor: '#444' }}>Don't Save</button>
+                        <button onClick={() => handleLeave(leavingTo, true)} disabled={saving} autoFocus>Save</button>
+                    </div>
+                </div>
+            </div>
+        )}
 
         {editingObject && (
             <EditMapObjectModal 

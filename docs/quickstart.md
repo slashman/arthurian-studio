@@ -35,7 +35,7 @@ Manage the layout of your world by placing map files on the global grid.
 - **Fill Stamp**: Click a cell to place the selected map in it and in all connected cells with the same content (not diagonally).
 - **Delete**: Click a chunk to remove it from the world. Its map file is kept.
 - **Tag**: An optional label to help you recognize the chunk. Set it in the sidebar.
-- **Filename**: The Tiled JSON map file associated with this chunk. Use **Open in Map Editor** in the sidebar to edit the map.
+- **Filename**: The Tiled JSON map file associated with this chunk. Use **Open in Map Editor** in the sidebar to edit the map. The map editor shows the neighboring chunks, darkened, around the one you are editing; click one to edit it, or click an empty position to create a chunk there. Chunks using the same map file all change when you edit it.
 - **Coordinates**: The [X, Y] position on the world grid.
 
 ---

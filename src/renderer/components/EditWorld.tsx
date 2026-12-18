@@ -35,7 +35,7 @@ const STYLES = {
 interface EditWorldProps {
   scenario: Scenario;
   onUpdateScenario: (updated: Scenario) => void;
-  onOpenMapEditor: (filename: string) => void;
+  onOpenMapEditor: (x: number, y: number) => void;
 }
 
 const EditWorld: React.FC<EditWorldProps> = ({
@@ -343,7 +343,7 @@ const EditWorld: React.FC<EditWorldProps> = ({
                 onCreateMap={createMap}
                 onAdd={(chunk) => updateMaps(maps => [...maps, chunk])}
                 onChange={handleChangeChunk}
-                onOpenEditor={onOpenMapEditor}
+                onOpenEditor={() => onOpenMapEditor(selectedPos.x, selectedPos.y)}
               />
             ) : (
               <div style={STYLES.sidebarHint}>Select a cell to edit its chunk, or to add a new one.</div>

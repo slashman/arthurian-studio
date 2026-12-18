@@ -1,6 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { drawMap } from '../drawMap';
+import { useTilesetImages } from '../hooks/useTilesetImages';
+import { ScenarioMap } from '../types/ScenarioEntityTypes';
+import NeighborChunk, { Neighbor } from './NeighborChunk';
+
+// How much of the neighbors to the left and above shows when the chunk doesn't fit in the view
+const NEIGHBOR_PEEK = 48;
 
 interface MapViewProps {
+  chunk: ScenarioMap;
+  neighbors: Neighbor[];
+  onOpenNeighbor: (neighbor: Neighbor) => void;
+  /** Positions around the chunk, within the world, that have no chunk yet. */
+  emptyCells: { x: number, y: number }[];
+  onClickEmptyCell: (x: number, y: number) => void;
   mapData: any;
   tilesetPaths: Record<string, string>;
   visibleLayers: Record<number, boolean>;
@@ -11,149 +24,63 @@ interface MapViewProps {
   onMouseUp?: () => void;
 }
 
-const MapView: React.FC<MapViewProps> = ({ mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, onCellClick, onMouseDown, onMouseUp }) => {
-  const { width, height, tilewidth, tileheight, layers, tilesets } = mapData;
+const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, onCellClick, onMouseDown, onMouseUp }) => {
+  const { width, height, tilewidth, tileheight, layers } = mapData;
+  const mapWidth = width * tilewidth;
+  const mapHeight = height * tileheight;
   const [hoverPos, setHoverPos] = useState<{ col: number, row: number } | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [images, setImages] = useState<Record<string, HTMLImageElement>>({});
+  const mirrorCanvases = useRef(new Map<string, HTMLCanvasElement>());
+  const scroll = useRef({ left: 0, top: 0 });
+  const lastView = useRef<{ x: number, y: number, zoom: number, mapWidth: number, mapHeight: number } | null>(null);
+  const images = useTilesetImages(tilesetPaths);
   const isMouseDown = useRef(false);
   const lastProcessedPos = useRef<{ col: number, row: number } | null>(null);
 
-  // Load tileset images
-  useEffect(() => {
-    const loadedImages: Record<string, HTMLImageElement> = {};
-    let loadedCount = 0;
-    const tilesetNames = Object.keys(tilesetPaths);
-    
-    if (tilesetNames.length === 0) {
-        setImages({});
-        return;
-    }
-
-    tilesetNames.forEach(name => {
-      const img = new Image();
-      img.src = tilesetPaths[name];
-      img.onload = () => {
-        loadedImages[name] = img;
-        loadedCount++;
-        if (loadedCount === tilesetNames.length) {
-          setImages(loadedImages);
-        }
-      };
-    });
-  }, [tilesetPaths]);
-
-  const getTilesetForGid = (gid: number) => {
-    for (let i = tilesets.length - 1; i >= 0; i--) {
-      if (gid >= tilesets[i].firstgid) {
-        return tilesets[i];
-      }
-    }
-    return null;
-  };
-
-  const decodeLayerData = (layer: any) => {
-    if (layer.data instanceof Uint32Array) return Array.from(layer.data);
-    if (layer.encoding === 'base64') {
-      const binaryString = window.atob(layer.data);
-      const bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-      }
-      return Array.from(new Uint32Array(bytes.buffer));
-    }
-    return layer.data;
-  };
+  // Keyed by its contents, as the layers change with every edit
+  const visibilityKey = JSON.stringify(Object.fromEntries(layers.map((l: any, idx: number) => [l.name, !!visibleLayers[idx]])));
+  const layerVisibility = useMemo(() => JSON.parse(visibilityKey), [visibilityKey]);
 
   // Draw map
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    drawMap(canvas, mapData, images, (_, lIdx) => visibleLayers[lIdx], zoom);
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingEnabled = false;
-    ctx.save();
-    ctx.scale(zoom, zoom);
-
-    layers.forEach((layer: any, lIdx: number) => {
-      if (!visibleLayers[lIdx]) return;
-
-      ctx.globalAlpha = layer.opacity ?? 1;
-
-      if (layer.type === 'tilelayer') {
-        const data = decodeLayerData(layer);
-        data.forEach((gid: number, tIdx: number) => {
-          if (gid === 0) return;
-          const ts = getTilesetForGid(gid);
-          if (!ts || !images[ts.name]) return;
-
-          const localId = gid - ts.firstgid;
-          const columns = ts.columns || Math.floor(ts.imagewidth / ts.tilewidth);
-          const tx = (localId % columns) * ts.tilewidth;
-          const ty = Math.floor(localId / columns) * ts.tileheight;
-
-          const x = (tIdx % layer.width) * tilewidth;
-          const y = Math.floor(tIdx / layer.width) * tileheight;
-
-          ctx.drawImage(
-            images[ts.name],
-            tx, ty, ts.tilewidth, ts.tileheight,
-            x, y, ts.tilewidth, ts.tileheight
-          );
-        });
-      } else if (layer.type === 'objectgroup') {
-        (layer.objects || []).forEach((obj: any) => {
-          if (obj.visible === false) return;
-
-          // Objects with no drawable tile (e.g. a Sign whose appearance is "blank") would be
-          // invisible and impossible to find, so mark their cell with a labelled placeholder.
-          const ts = obj.gid ? getTilesetForGid(obj.gid) : null;
-          if (!ts || !images[ts.name]) {
-            if (obj.gid && !ts) return;
-            const px = obj.x;
-            const py = obj.y - (obj.height || tileheight);
-            ctx.save();
-            ctx.fillStyle = 'rgba(255, 0, 255, 0.25)';
-            ctx.fillRect(px, py, tilewidth, tileheight);
-            ctx.strokeStyle = '#ff00ff';
-            ctx.lineWidth = 1 / zoom;
-            ctx.strokeRect(px + 0.5 / zoom, py + 0.5 / zoom, tilewidth - 1 / zoom, tileheight - 1 / zoom);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = `${Math.max(6, tileheight * 0.6)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText((obj.type || '?').charAt(0).toUpperCase(), px + tilewidth / 2, py + tileheight / 2);
-            ctx.restore();
-            return;
-          }
-
-          const localId = obj.gid - ts.firstgid;
-          const columns = ts.columns || Math.floor(ts.imagewidth / ts.tilewidth);
-          const tx = (localId % columns) * ts.tilewidth;
-          const ty = Math.floor(localId / columns) * ts.tileheight;
-
-          const x = obj.x;
-          const y = obj.y - obj.height;
-
-          ctx.save();
-          ctx.translate(x, y + obj.height);
-          ctx.rotate((obj.rotation || 0) * Math.PI / 180);
-          ctx.drawImage(
-            images[ts.name],
-            tx, ty, ts.tilewidth, ts.tileheight,
-            0, -obj.height, obj.width, obj.height
-          );
-          ctx.restore();
-        });
-      }
+    // Neighbors with the same map file show the edits too
+    mirrorCanvases.current.forEach(mirror => {
+      const ctx = mirror.getContext('2d');
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, mirror.width, mirror.height);
+      ctx.drawImage(canvas, 0, 0, mirror.width, mirror.height);
     });
+  }, [mapData, visibleLayers, images, zoom, neighbors]);
 
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  }, [mapData, visibleLayers, images, zoom]);
+  // Keep what's on screen in place when zooming or moving to a neighbor, else show the chunk.
+  // The scroll position is tracked because the browser may have clamped it to the new size already.
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const { clientWidth, clientHeight } = container;
+    const last = lastView.current;
+    const dx = last ? chunk.x - last.x : 0;
+    const dy = last ? chunk.y - last.y : 0;
+    let { left, top } = scroll.current;
+
+    if (last && last.mapWidth === mapWidth && last.mapHeight === mapHeight && Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+      const ratio = zoom / last.zoom;
+      left = (left + clientWidth / 2) * ratio - clientWidth / 2 - dx * mapWidth * zoom;
+      top = (top + clientHeight / 2) * ratio - clientHeight / 2 - dy * mapHeight * zoom;
+    } else {
+      left = mapWidth * zoom - Math.max(NEIGHBOR_PEEK, (clientWidth - mapWidth * zoom) / 2);
+      top = mapHeight * zoom - Math.max(NEIGHBOR_PEEK, (clientHeight - mapHeight * zoom) / 2);
+    }
+    container.scrollTo(left, top);
+    scroll.current = { left: container.scrollLeft, top: container.scrollTop };
+    lastView.current = { x: chunk.x, y: chunk.y, zoom, mapWidth, mapHeight };
+  }, [chunk.x, chunk.y, zoom, mapWidth, mapHeight]);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     isMouseDown.current = true;
@@ -197,20 +124,64 @@ const MapView: React.FC<MapViewProps> = ({ mapData, tilesetPaths, visibleLayers,
   return (
     <div 
       ref={containerRef}
-      style={{ flexGrow: 1, background: '#000', overflow: 'auto', position: 'relative' }}
+      onScroll={e => { scroll.current = { left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop }; }}
+      style={{ flex: '1 1 0', minWidth: 0, background: '#000', overflow: 'auto', position: 'relative' }}
     >
+      {/* 3x3 chunks, with the one being edited in the center */}
+      <div style={{ position: 'relative', width: mapWidth * zoom * 3, height: mapHeight * zoom * 3 }}>
+      {emptyCells.map(({ x, y }) => (
+        <div
+          key={`empty-${x},${y}`}
+          className="map-empty-chunk"
+          onClick={() => onClickEmptyCell(x, y)}
+          title={`Create chunk at [${x}, ${y}]`}
+          style={{
+            position: 'absolute',
+            left: (x - chunk.x + 1) * mapWidth * zoom,
+            top: (y - chunk.y + 1) * mapHeight * zoom,
+            width: mapWidth * zoom,
+            height: mapHeight * zoom
+          }}
+        />
+      ))}
+      {neighbors.map(neighbor => {
+        const key = `${neighbor.chunk.x},${neighbor.chunk.y}`;
+        return (
+          <NeighborChunk
+            key={key}
+            neighbor={neighbor}
+            style={{
+              left: (neighbor.dx + 1) * mapWidth * zoom,
+              top: (neighbor.dy + 1) * mapHeight * zoom,
+              width: mapWidth * zoom,
+              height: mapHeight * zoom
+            }}
+            zoom={zoom}
+            mapWidth={mapWidth}
+            mapHeight={mapHeight}
+            layerVisibility={layerVisibility}
+            mirrorRef={canvas => {
+              if (canvas) mirrorCanvases.current.set(key, canvas);
+              else mirrorCanvases.current.delete(key);
+            }}
+            onOpen={() => onOpenNeighbor(neighbor)}
+          />
+        );
+      })}
       <div style={{ 
-        position: 'relative', 
-        width: width * tilewidth * zoom, 
-        height: height * tileheight * zoom,
+        position: 'absolute',
+        left: mapWidth * zoom,
+        top: mapHeight * zoom,
+        width: mapWidth * zoom,
+        height: mapHeight * zoom,
         background: '#111',
-        margin: '20px auto',
+        boxShadow: '0 0 0 1px #007acc',
         cursor: 'crosshair'
       }}>
         <canvas
           ref={canvasRef}
-          width={width * tilewidth * zoom}
-          height={height * tileheight * zoom}
+          width={mapWidth * zoom}
+          height={mapHeight * zoom}
           onMouseDown={handleMouseDown}
           onMouseUp={handleMouseUp}
           onMouseMove={handleMouseMove}
@@ -236,6 +207,7 @@ const MapView: React.FC<MapViewProps> = ({ mapData, tilesetPaths, visibleLayers,
                 boxSizing: 'border-box'
             }} />
         )}
+      </div>
       </div>
     </div>
   );

@@ -111,6 +111,14 @@ tr:hover {
   cursor: pointer;
 }
 
+.map-empty-chunk {
+  cursor: pointer;
+}
+
+.map-empty-chunk:hover {
+  background-color: #1e1e1e;
+}
+
 .modal-overlay {
   position: fixed;
   top: 0;

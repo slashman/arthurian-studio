@@ -44,7 +44,8 @@ function App() {
   const showAlert = useAlert();
   const [activeTab, setActiveTab] = useState<menuTabId>('quickstart')
   const [selectedTilesetIndex, setSelectedTilesetIndex] = useState<number | null>(null)
-  const [selectedMap, setSelectedMap] = useState<string | null>(null)
+  // The cell of the chunk open in the map editor
+  const [selectedChunkPos, setSelectedChunkPos] = useState<{ x: number, y: number } | null>(null)
   const [showNewProjectLoader, setShowNewProjectLoader] = useState(false)
   const [buildStatus, setBuildStatus] = useState<string | null>(null)
 
@@ -53,11 +54,11 @@ function App() {
   const [editIndex, setEditIndex] = useState<number>(-1)
   const [editingSubtype, setEditingSubtype] = useState<'mobs' | 'items' | null>(null)
 
-  // Several tabs (scenario/cutscenes/world-config/world-maps) all write the same
+  // Several tabs (scenario/cutscenes/world-config/world-maps/map-editor) all write the same
   // scenario.json, so "pending changes" is tracked per save target, not per tab.
   const [dirtyGroups, setDirtyGroups] = useState<Record<string, boolean>>({})
   const getSaveGroup = (tab: menuTabId): string => {
-      if (tab === 'scenario' || tab === 'cutscenes' || tab === 'world-config' || tab === 'world-maps') return 'scenario';
+      if (tab === 'scenario' || tab === 'cutscenes' || tab === 'world-config' || tab === 'world-maps' || tab === 'map-editor') return 'scenario';
       return tab;
   }
   const markDirty = (tab: menuTabId) => {
@@ -187,8 +188,8 @@ function App() {
     handleEditItem(ownAssets[ownIndex], ownIndex);
   }
 
-  const handleOpenMapEditor = (filename: string) => {
-    setSelectedMap(filename);
+  const handleOpenMapEditor = (x: number, y: number) => {
+    setSelectedChunkPos({ x, y });
     setActiveTab('map-editor');
   }
 
@@ -344,10 +345,21 @@ function App() {
       markDirty(activeTab);
   }
 
+  const handleCreateChunk = (x: number, y: number, filename: string) => {
+      if (!projectData) return;
+      const { scenario } = projectData.data;
+      const isSameCell = (m: { x: number, y: number }) => m.x === x && m.y === y;
+      // A chunk without a map file may already be there
+      const maps = scenario.maps.some(isSameCell)
+          ? scenario.maps.map(m => isSameCell(m) ? { ...m, filename } : m)
+          : [...scenario.maps, { name: '', filename, x, y }];
+      handleUpdateScenario({ ...scenario, maps });
+  }
+
   const handleSelectTab = (tab: menuTabId) => {
       setActiveTab(tab);
       if (tab !== 'appearances') setSelectedTilesetIndex(null);
-      if (tab !== 'map-editor') setSelectedMap(null);
+      if (tab !== 'map-editor') setSelectedChunkPos(null);
   }
 
   const handleSelectTileset = (index: number) => {
@@ -360,6 +372,7 @@ function App() {
   }
 
   const projectDir = projectData.filePath.substring(0, Math.max(projectData.filePath.lastIndexOf('/'), projectData.filePath.lastIndexOf('\\')));
+  const selectedChunk = selectedChunkPos && projectData.data.scenario.maps.find(m => m.x === selectedChunkPos.x && m.y === selectedChunkPos.y);
   const hasPendingChanges = Object.values(dirtyGroups).some(Boolean);
 
   return (
@@ -450,7 +463,18 @@ function App() {
             onDeleteItem={handleDeleteItem}
           />
       ) : activeTab === 'map-editor' ? (
-          <TileMapEditor filename={selectedMap || ''} />
+          selectedChunk?.filename ? (
+            <TileMapEditor
+              key={projectData.filePath}
+              chunk={selectedChunk}
+              maps={projectData.data.scenario.maps}
+              worldConfig={projectData.data.scenario.config}
+              onOpenChunk={handleOpenMapEditor}
+              onCreateChunk={handleCreateChunk}
+            />
+          ) : (
+            <div className="main-area">Select a chunk in Maps to edit its map.</div>
+          )
       ) : (
           <EditAppearances
             tilesetId={selectedTilesetIndex !== null ? projectData.data.tilesets[selectedTilesetIndex].id : null}

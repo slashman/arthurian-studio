@@ -15,7 +15,7 @@ interface MapChunkSidebarProps {
   onAdd: (chunk: ScenarioMap) => void;
   /** Called on every edit to an existing chunk; the project's Save button writes it to disk. */
   onChange: (updated: ScenarioMap) => void;
-  onOpenEditor: (filename: string) => void;
+  onOpenEditor: () => void;
 }
 
 const STYLES = {
@@ -97,7 +97,7 @@ const MapChunkSidebar: React.FC<MapChunkSidebarProps> = ({ chunk, x, y, mapFiles
         </div>
         {chunk && chunk.filename && (
           <button
-            onClick={() => onOpenEditor(chunk.filename)}
+            onClick={onOpenEditor}
             disabled={isMissing}
             style={{ ...STYLES.wideBtn, ...STYLES.openEditorBtn }}
           >
