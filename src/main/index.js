@@ -108,7 +108,10 @@ app.whenReady().then(() => {
         const url = new URL(request.url)
         let filePath = decodeURIComponent(url.pathname)
         if (process.platform === 'win32') {
-            if (/^\/[a-zA-Z]:/.test(filePath)) {
+            // Chromium turns media:///C:/folder into media://c/folder
+            if (/^[a-zA-Z]$/.test(url.hostname)) {
+                filePath = `${url.hostname}:${filePath}`
+            } else if (/^\/[a-zA-Z]:/.test(filePath)) {
                 filePath = filePath.slice(1)
             }
         } else {
