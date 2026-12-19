@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.2.0 - Map editing
+
+This release is mostly about building worlds: new map editor tools, and a Map Chunks page you can lay out directly. It uses the same OAX6 0.12.0 runtime.
+
+### Upgrading from 0.1.0
+
+- **Maps with more than one floor need saving again.** 0.1.0 named the layers of extra floors in a way the game didn't recognize, so it couldn't find those floors. Open each of those maps in the map editor, which repairs the names, and use **Save Map**.
+- **Check projects that share a folder.** In 0.1.0, creating a project in a folder that already had one overwrote the first project's data and template maps. 0.2.0 prevents this, but can't recover what was overwritten.
+
+### Map editor
+
+- **Neighboring chunks** appear darkened around the one you are editing. Click one to edit it, or click an empty position to create a chunk there.
+- **Multiple tiles**: drag over the tile palette to select a block, or use `Ctrl`+click to add and remove tiles. The stamp places them all together.
+- **Draw tool**: places a random tile from the selection in each cell. The bucket fill does the same when several tiles are selected.
+- **Select tool**: drag over the map to pick up its tiles, then stamp, draw or fill with them.
+- **Special stamp tool**: marks walls, windows and open air, and sets the player's starting position.
+- Maps are limited to the number of floors the runtime supports, currently 3.
+
+### Map Chunks page
+
+- **Map tools**: stamp, clone, fill and delete maps on the world grid, with undo, redo and zoom. Maps are picked from a palette of the project's map files.
+- Drag a chunk to move it in the world.
+- Chunks are edited in a sidebar instead of a popup, and their names are now optional tags.
+- The chunk where the player starts is marked.
+
+### Projects and templates
+
+- World configuration is now a section of the **Project** page, and **World** in the main sidebar opens the Map Chunks page.
+- The starting position is set in the map editor instead of by typing coordinates in the **Project** page.
+- Each new project gets its own folder: the one you pick if it is empty, or a new subfolder with the project's name.
+- New projects record the version of Studio that created them, and always start at version 0.1.0 themselves.
+- The Law of Virtue demo has a larger world, with updated maps and a new starting position.
+
+### Fixes
+
+- Extra floors created in the map editor now work in the game.
+- Creating or cloning a map no longer overwrites an existing map file.
+- On Windows, images now load when the project is on a different drive from the one Studio was started from.
+
 ## 0.1.0 - First public release
 
 The first public release of Arthurian Studio, an editor for games built on the OpenArthurianX6 (OAX6) 0.12.0 runtime.
