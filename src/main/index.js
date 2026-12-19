@@ -193,7 +193,7 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
 
         // Templates declare every asset they need themselves; warn (but don't block) when
         // the chosen runtime doesn't match what the template was built for.
-        const warnings = checkTemplateRuntimeCompatibility(template, runtime, templateSrc, runtimeCode)
+        const warnings = checkTemplateRuntimeCompatibility(runtime, templateSrc, runtimeCode)
 
         fs.cpSync(templateSrc, projectDir, { recursive: true })
 
@@ -203,10 +203,14 @@ ipcMain.handle('create-project', async (event, { name, templateDir, runtimeCode 
         if (fs.existsSync(oldProjPath)) {
             const projectData = JSON.parse(fs.readFileSync(oldProjPath, 'utf8'))
             projectData.projectName = name
+            // A record of which Studio version created the project
+            projectData.studioVersion = app.getVersion()
             if (template) {
                 projectData.templateCode = template.code
-                projectData.templateVersion = template.version
+                projectData.templateVersion = projectData.projectVersion
             }
+            // The template's own version was recorded above; the new game starts its own
+            projectData.projectVersion = '0.1.0'
             if (runtime) {
                 projectData.runtimeCode = runtime.code
             }
@@ -325,16 +329,18 @@ ipcMain.handle('load-file', async (event, filePath) => {
 })
 
 /**
- * Warns (doesn't block) when a template's declared target runtime doesn't match the one
- * it's being paired with, or when the template's own assets.json is missing an asset key
- * or has the wrong type for one the runtime's manifest says it needs to run.
+ * Warns (doesn't block) when the runtime a template declares in its project.arthurian
+ * (`runtimeCode`, `arthurianVersion`) doesn't match the one it's being paired with, or when
+ * the template's own assets.json is missing an asset key or has the wrong type for one the
+ * runtime's manifest says it needs to run.
  */
-function checkTemplateRuntimeCompatibility(template, runtime, templateSrc, runtimeCode) {
+function checkTemplateRuntimeCompatibility(runtime, templateSrc, runtimeCode) {
     const warnings = []
+    const template = readJsonIfExists(path.join(templateSrc, 'project.arthurian'))
     if (template?.runtimeCode && template.runtimeCode !== runtimeCode) {
         warnings.push(`This template was built for runtime "${template.runtimeCode}", not "${runtimeCode}".`)
-    } else if (template?.runtimeVersion && runtime?.version && template.runtimeVersion !== runtime.version) {
-        warnings.push(`This template was built for runtime version ${template.runtimeVersion}, but "${runtimeCode}" is at version ${runtime.version}.`)
+    } else if (template?.arthurianVersion && runtime?.version && template.arthurianVersion !== runtime.version) {
+        warnings.push(`This template was built for runtime version ${template.arthurianVersion}, but "${runtimeCode}" is at version ${runtime.version}.`)
     }
 
     const runtimeSrc = getRuntimePath(runtimeCode)
