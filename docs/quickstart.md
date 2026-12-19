@@ -26,7 +26,7 @@ Manage the layout of your world by placing map files on the global grid. Its til
 - **Fill Stamp**: Click a cell to place the selected map in it and in all connected cells with the same content (not diagonally).
 - **Delete**: Click a chunk to remove it from the world. Its map file is kept.
 - **Tag**: An optional label to help you recognize the chunk. Set it in the sidebar.
-- **Filename**: The Tiled JSON map file associated with this chunk. Use **Open in Map Editor** in the sidebar to edit the map. The map editor shows the neighboring chunks, darkened, around the one you are editing; click one to edit it, or click an empty position to create a chunk there. Drag over the tile palette to select a block of tiles, or use Ctrl+click to add or remove tiles. You can also select tiles from the map: drag over them with the select tool, which takes those in the current layer. With several tiles selected, the stamp tool places them all together, while the draw and bucket fill tools place a random one in each cell. The special stamp tool marks the cells of the current floor as **Wall** (blocks movement and sight), **Window** (blocks only movement) or **Air** (blocks nothing), by setting its SolidTiles (S) and OpaqueTiles (O) layers. Chunks using the same map file all change when you edit it.
+- **Filename**: The Tiled JSON map file associated with this chunk. Use **Open in Map Editor** in the sidebar to edit the map. The map editor shows the neighboring chunks, darkened, around the one you are editing; click one to edit it, or click an empty position to create a chunk there. Drag over the tile palette to select a block of tiles, or use Ctrl+click to add or remove tiles. You can also select tiles from the map: drag over them with the select tool, which takes those in the current layer. With several tiles selected, the stamp tool places them all together, while the draw and bucket fill tools place a random one in each cell. The special stamp tool marks the cells of the current floor as **Wall** (blocks movement and sight), **Window** (blocks only movement) or **Air** (blocks nothing), by setting its SolidTiles (S) and OpaqueTiles (O) layers. It also places the **Player Starting Position** (P): there's one in the whole project, always on floor 1, and it's saved with the project's **Save** button instead of **Save Map**. Its chunk is marked with a P in the grid. Chunks using the same map file all change when you edit it.
 - **Coordinates**: The [X, Y] position on the world grid.
 
 ---
@@ -108,7 +108,7 @@ Defines the entry point of your game and its basic settings.
 - **Display Options**: Toggle **Show skybox**, **Show mode label**, and **Show debug info** in the running game.
 - **Starting Minute**: The time of day when the game begins.
 - **Starting Scene**: The cutscene played when the game starts.
-- **Starting Position**: The [X, Y] world coordinates where the player appears.
+- **Starting Position**: Where the player appears. It isn't on this page: place it in the map editor with the special stamp tool.
 - **Initial Party**: Use the **NPC Picker** to select which characters start in the player's party.
 
 ### World Configuration

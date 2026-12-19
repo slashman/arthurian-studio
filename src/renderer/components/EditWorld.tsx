@@ -6,6 +6,7 @@ import { useConfirm } from '../ConfirmContext'
 import { useMapFiles } from '../hooks/useMapFiles'
 import MapChunkSidebar from './MapChunkSidebar'
 import MapPalette from './MapPalette'
+import PlayerStartMarker from './PlayerStartMarker'
 import { MAP_TOOLBAR_STYLES } from './mapToolbarStyles'
 
 type WorldTool = 'select' | 'stamp' | 'clone' | 'fill' | 'delete';
@@ -221,6 +222,8 @@ const EditWorld: React.FC<EditWorldProps> = ({
 
   const selectedChunk = selectedPos && getChunkAt(selectedPos.x, selectedPos.y) || null;
 
+  const playerStart = scenario.startingState.position;
+
   return (
     <div className="main-area" style={STYLES.container}>
       <div style={STYLES.toolbar}>
@@ -267,6 +270,7 @@ const EditWorld: React.FC<EditWorldProps> = ({
                 {Array.from({ length: chunksHeight }).map((_, y) => (
                     Array.from({ length: chunksWidth }).map((_, x) => {
                         const chunk = getChunkAt(x, y);
+                        const hasPlayerStart = !!playerStart && Math.floor(playerStart.x / chunkSize) === x && Math.floor(playerStart.y / chunkSize) === y;
                         const isDragged = dragFrom?.x === x && dragFrom?.y === y;
                         const isDropTarget = !isDragged && dropTarget?.x === x && dropTarget?.y === y;
                         const isSelected = selectedPos?.x === x && selectedPos?.y === y;
@@ -316,6 +320,14 @@ const EditWorld: React.FC<EditWorldProps> = ({
                                 }}
                             >
                                 <div style={{ position: 'absolute', top: '2px', left: '5px', fontSize: '0.6rem', color: '#666' }}>{x}, {y}</div>
+                                {hasPlayerStart && (
+                                    <PlayerStartMarker
+                                        width={zoom < 1 ? 12 : 16}
+                                        height={zoom < 1 ? 12 : 16}
+                                        style={{ position: 'absolute', top: '3px', right: '3px' }}
+                                        title="Player starting position"
+                                    />
+                                )}
                                 {chunk ? (
                                     <>
                                         {chunk.name && <div style={{ ...STYLES.tag, flexShrink: 0, marginBottom: zoom < 1 ? '1px' : '6px' }} title={chunk.name}>{chunk.name}</div>}

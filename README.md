@@ -19,7 +19,7 @@ The releases are not code-signed, so Windows SmartScreen may warn you ("More inf
 2. Pick a template:
    - **Law of Virtue (demo)**: a complete sample game, with maps, NPCs, dialogs and items, to explore and modify.
    - **Empty**: a blank project with only what the engine needs.
-3. Use the sidebar to edit your game: the world and its maps, tilesets, creatures, NPCs, items, interactables, cutscenes, and the **Project** page (window title, starting position, player character, version, game icon).
+3. Use the sidebar to edit your game: the world and its maps, tilesets, creatures, NPCs, items, interactables, cutscenes, and the **Project** page (window title, player character, version, game icon).
 4. Press **Run** (`F5`) to play it in a separate window. Errors appear in a panel at the bottom of the game window.
 5. Press **Build** (`Ctrl+B`) to package it as a standalone application. Choose an output folder when asked.
 

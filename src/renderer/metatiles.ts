@@ -4,18 +4,21 @@
  */
 export type MaskLayerName = 'SolidTiles' | 'OpaqueTiles';
 
-/** What the special stamp places: a combination of both mask layers. */
+/** What the special stamp places: a combination of both mask layers, or the player's starting position. */
 export interface Metatile {
   name: string;
-  description: string;
+  description?: string;
   isSolid: boolean;
   isOpaque: boolean;
+  /** Sets the starting position in the project's scenario, and nothing in the map. */
+  isPlayerStart?: boolean;
 }
 
 export const METATILES: Metatile[] = [
   { name: 'Wall', description: 'Blocks movement and sight', isSolid: true, isOpaque: true },
   { name: 'Window', description: 'Blocks movement, but not sight', isSolid: true, isOpaque: false },
-  { name: 'Air', description: 'Blocks nothing', isSolid: false, isOpaque: false }
+  { name: 'Air', description: 'Blocks nothing', isSolid: false, isOpaque: false },
+  { name: 'Player Starting Position', isSolid: false, isOpaque: false, isPlayerStart: true }
 ];
 
 /** Which mask layer a layer is, on any floor, or null if it's none. */

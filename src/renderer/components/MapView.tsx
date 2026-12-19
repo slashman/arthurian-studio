@@ -2,8 +2,9 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { drawMap } from '../drawMap';
 import { useTilesetImages } from '../hooks/useTilesetImages';
 import { MapArea, snapToStroke } from '../tileSelection';
-import { ScenarioMap } from '../types/ScenarioEntityTypes';
+import { ScenarioMap, ScenarioPosition } from '../types/ScenarioEntityTypes';
 import NeighborChunk, { Neighbor } from './NeighborChunk';
+import PlayerStartMarker from './PlayerStartMarker';
 
 // How much of the neighbors to the left and above shows when the chunk doesn't fit in the view
 const NEIGHBOR_PEEK = 48;
@@ -25,12 +26,15 @@ interface MapViewProps {
   /** Whether dragging selects an area, shown while this is on. */
   isSelecting: boolean;
   selectedArea: MapArea | null;
+  /** In world tiles. Belongs to a chunk, not to its map file, so it's not drawn with the map. */
+  playerStart?: ScenarioPosition;
+  chunkSize: number;
   onCellClick: (lIdx: number, tIdx: number) => void;
   onMouseDown?: () => void;
   onMouseUp?: () => void;
 }
 
-const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, stampSize, isSelecting, selectedArea, onCellClick, onMouseDown, onMouseUp }) => {
+const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emptyCells, onClickEmptyCell, mapData, tilesetPaths, visibleLayers, activeLayerIdx, zoom, stampSize, isSelecting, selectedArea, playerStart, chunkSize, onCellClick, onMouseDown, onMouseUp }) => {
   const { width, height, tilewidth, tileheight, layers } = mapData;
   const mapWidth = width * tilewidth;
   const mapHeight = height * tileheight;
@@ -144,6 +148,13 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
   };
   const hoverArea = hoverPos && getHoverArea(hoverPos);
 
+  // From the top left of the 3x3 chunks
+  const playerStartCell = playerStart && {
+    col: playerStart.x - (chunk.x - 1) * chunkSize,
+    row: playerStart.y - (chunk.y - 1) * chunkSize
+  };
+  const isPlayerStartInView = !!playerStartCell && [playerStartCell.col, playerStartCell.row].every(v => v >= 0 && v < chunkSize * 3);
+
   return (
     <div 
       ref={containerRef}
@@ -245,6 +256,18 @@ const MapView: React.FC<MapViewProps> = ({ chunk, neighbors, onOpenNeighbor, emp
             }} />
         )}
       </div>
+      {playerStartCell && isPlayerStartInView && (
+        <PlayerStartMarker
+          width={tilewidth * zoom}
+          height={tileheight * zoom}
+          style={{
+            position: 'absolute',
+            left: playerStartCell.col * tilewidth * zoom,
+            top: playerStartCell.row * tileheight * zoom,
+            pointerEvents: 'none'
+          }}
+        />
+      )}
       </div>
     </div>
   );

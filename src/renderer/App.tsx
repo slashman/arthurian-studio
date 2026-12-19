@@ -25,6 +25,7 @@ import TileMapEditor from './components/TileMapEditor'
 import { useProject } from './ProjectContext'
 import { useAlert } from './AlertContext'
 import { ProjectData } from './types/GeneralEntityTypes'
+import { ScenarioPosition } from './types/ScenarioEntityTypes'
 
 // Where each save group's data lives on disk. 'project-info' is handled separately
 // since it writes to the project's own filePath rather than a project-relative file.
@@ -355,6 +356,12 @@ function App() {
       handleUpdateScenario({ ...scenario, maps });
   }
 
+  const handleSetPlayerStart = (position?: ScenarioPosition) => {
+      if (!projectData) return;
+      const { scenario } = projectData.data;
+      handleUpdateScenario({ ...scenario, startingState: { ...scenario.startingState, position } });
+  }
+
   const handleSelectTab = (tab: menuTabId) => {
       setActiveTab(tab);
       if (tab !== 'appearances') setSelectedTilesetIndex(null);
@@ -465,6 +472,8 @@ function App() {
               worldConfig={projectData.data.scenario.config}
               onOpenChunk={handleOpenMapEditor}
               onCreateChunk={handleCreateChunk}
+              playerStart={projectData.data.scenario.startingState.position}
+              onSetPlayerStart={handleSetPlayerStart}
             />
           ) : (
             <div className="main-area">Select a chunk in World to edit its map.</div>

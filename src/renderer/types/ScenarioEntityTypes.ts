@@ -24,7 +24,8 @@ export interface ScenarioStartingState {
   minuteOfDay: number;
   party: ScenarioStartingPartyMember[];
   scene: string;
-  position: ScenarioPosition;
+  /** In tiles, from the top left of the world. The player always starts on floor 1. */
+  position?: ScenarioPosition;
 }
 
 export interface ScenarioMap {

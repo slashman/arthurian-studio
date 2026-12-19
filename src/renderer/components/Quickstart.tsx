@@ -59,7 +59,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </section>
 
         <SectionLink icon={Globe} label="1. World" tab="world-maps">
-          Manage the layout of your world by placing map files on the global grid. Its tile, chunk and grid sizes are set in <strong>Project</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them. Click a cell to add or tag its chunk in the right sidebar, or to open its map in the map editor, where you can click the darkened neighboring chunks to move to them, or an empty position to create a chunk there. Drag or Ctrl+click in its tile palette, or drag over the map with the select tool, to select several tiles, to stamp them together or to draw and fill with random ones. Use its special stamp to mark walls, windows and air, which set what blocks movement and sight. Pick a map in the Map Palette to stamp it, clone it into a new file, or fill connected cells with it. The delete tool removes a chunk from the world.
+          Manage the layout of your world by placing map files on the global grid. Its tile, chunk and grid sizes are set in <strong>Project</strong>. Drag a chunk to another cell to move it; dropping it on another chunk swaps them. Click a cell to add or tag its chunk in the right sidebar, or to open its map in the map editor, where you can click the darkened neighboring chunks to move to them, or an empty position to create a chunk there. Drag or Ctrl+click in its tile palette, or drag over the map with the select tool, to select several tiles, to stamp them together or to draw and fill with random ones. Use its special stamp to mark walls, windows and air, which set what blocks movement and sight, and to place the <strong>Player Starting Position</strong>. Pick a map in the Map Palette to stamp it, clone it into a new file, or fill connected cells with it. The delete tool removes a chunk from the world.
         </SectionLink>
 
         <SectionLink icon={Layers} label="2. Tilesets" tab="tilesets">
@@ -87,7 +87,7 @@ const Quickstart: React.FC<QuickstartProps> = ({ onNavigate }) => {
         </SectionLink>
 
         <SectionLink icon={FileText} label="8. Project" tab="scenario">
-          The entry point and basic settings of your game. Set the <strong>Window Title</strong>, <strong>Display Options</strong> (skybox, mode label, debug info), <strong>Starting Position</strong>, <strong>Time</strong>, <strong>Initial Party</strong>, and <strong>World Configuration</strong> (tile, chunk and world grid sizes).
+          The entry point and basic settings of your game. Set the <strong>Window Title</strong>, <strong>Display Options</strong> (skybox, mode label, debug info), <strong>Starting Time</strong>, <strong>Initial Party</strong>, and <strong>World Configuration</strong> (tile, chunk and world grid sizes).
         </SectionLink>
 
         <div style={{ marginTop: '50px', paddingTop: '30px', borderTop: '1px solid #333', textAlign: 'center', color: '#666', fontSize: '0.9rem' }}>

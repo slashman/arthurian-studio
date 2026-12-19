@@ -36,16 +36,6 @@ const EditScenario: React.FC<EditScenarioProps> = ({
     });
   };
 
-  const updatePosition = (field: 'x' | 'y', value: number) => {
-    onUpdateScenario({
-      ...scenario,
-      startingState: {
-        ...scenario.startingState,
-        position: { ...scenario.startingState.position, [field]: value }
-      }
-    });
-  };
-
   const updateConfig = (field: keyof Scenario['config'], value: any) => {
     onUpdateScenario({
       ...scenario,
@@ -142,31 +132,6 @@ const EditScenario: React.FC<EditScenarioProps> = ({
                         <option key={sceneId} value={sceneId}>{sceneId}</option>
                     ))}
                 </select>
-            </div>
-            
-            <div className="form-group">
-                <label>Starting Position</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontSize: '0.7rem', color: '#666' }}>X</span>
-                        <input 
-                            type="number" 
-                            style={{ width: '70px' }}
-                            value={scenario.startingState.position.x} 
-                            onChange={(e) => updatePosition('x', parseInt(e.target.value) || 0)} 
-                        />
-                    </div>
-                    <span style={{ marginTop: '15px', color: '#666' }}>x</span>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span style={{ fontSize: '0.7rem', color: '#666' }}>Y</span>
-                        <input 
-                            type="number" 
-                            style={{ width: '70px' }}
-                            value={scenario.startingState.position.y} 
-                            onChange={(e) => updatePosition('y', parseInt(e.target.value) || 0)} 
-                        />
-                    </div>
-                </div>
             </div>
 
             <div className="form-group" style={{ gridColumn: 'span 2' }}>

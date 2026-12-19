@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react'
-import { Save, Undo, Redo, BoxSelect, BrickWall, Stamp, Pencil, PaintBucket, Eraser } from 'lucide-react'
+import { Save, Undo, Redo, BoxSelect, Sparkles, Stamp, Pencil, PaintBucket, Eraser } from 'lucide-react'
 import { useProject } from '../ProjectContext'
 import { useAlert } from '../AlertContext'
-import { ScenarioConfig, ScenarioMap } from '../types/ScenarioEntityTypes'
+import { ScenarioConfig, ScenarioMap, ScenarioPosition } from '../types/ScenarioEntityTypes'
 import { MapAction, useMapHistory } from '../hooks/useMapHistory'
 import MapLayerSidebar from './MapLayerSidebar'
 import CreateChunkModal from './CreateChunkModal'
@@ -34,6 +34,8 @@ interface TileMapEditorProps {
   worldConfig: ScenarioConfig;
   onOpenChunk: (x: number, y: number) => void;
   onCreateChunk: (x: number, y: number, filename: string) => void;
+  playerStart?: ScenarioPosition;
+  onSetPlayerStart: (position?: ScenarioPosition) => void;
 }
 
 /** Where the user is going: an existing chunk, or an empty position to create one in. */
@@ -58,11 +60,11 @@ const STYLES = {
     paletteSection: { flex: '1 1 0', minHeight: 0, display: 'flex', flexDirection: 'column', borderTop: '1px solid #333' } as React.CSSProperties
 };
 
-const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig, onOpenChunk, onCreateChunk }) => {
+const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig, onOpenChunk, onCreateChunk, playerStart, onSetPlayerStart }) => {
   const { filename } = chunk;
   const { projectData } = useProject();
   const showAlert = useAlert();
-  const { mapData, setMapData, performAction, undo, redo, canUndo, canRedo, lastAction } = useMapHistory(null);
+  const { mapData, setMapData, performAction, undo: undoAction, redo: redoAction, canUndo, canRedo, lastAction } = useMapHistory(null);
   const [savedAction, setSavedAction] = useState<MapAction | null>(null); // lastAction as of the last save
   const [loading, setLoading] = useState(true);
   const [opening, setOpening] = useState(false); // loading the map of a neighbor to move to it
@@ -352,6 +354,16 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
     }
   };
 
+  const undo = () => {
+    const action = undoAction();
+    if (action?.type === 'SET_PLAYER_START') onSetPlayerStart(action.oldPosition);
+  };
+
+  const redo = () => {
+    const action = redoAction();
+    if (action?.type === 'SET_PLAYER_START') onSetPlayerStart(action.newPosition);
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (opening || leavingTo || creatingAt) return;
@@ -506,6 +518,14 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
             return;
         }
 
+        if (activeTool === 'special' && activeMetatile.isPlayerStart) {
+            // Also once per click, so that it's a single step to undo
+            if (strokeStart.current) return;
+            strokeStart.current = { col, row };
+            placePlayerStart(col, row);
+            return;
+        }
+
         if (!strokeStart.current) strokeStart.current = { col, row };
 
         if (activeTool === 'select') {
@@ -545,6 +565,16 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
             lastProcessedPos.current = { col, row };
         }
     }
+  };
+
+  /** Sets where the player starts, which is in the scenario and not in the map. There's no floor to set, it's always 1. */
+  const placePlayerStart = (col: number, row: number) => {
+    const { chunkSize } = worldConfig;
+    if (activeFloor !== 1 || col >= chunkSize || row >= chunkSize) return;
+    const position = { x: chunk.x * chunkSize + col, y: chunk.y * chunkSize + row };
+    if (playerStart?.x === position.x && playerStart?.y === position.y) return;
+    performAction({ type: 'SET_PLAYER_START', oldPosition: playerStart, newPosition: position });
+    onSetPlayerStart(position);
   };
 
   /** Applies the stamp, draw, delete or special stamp tool at a position. The parts of a stamp outside the map are left out. */
@@ -704,10 +734,10 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                     </button>
                     <button 
                         onClick={() => setActiveTool('special')}
-                        title="Special Stamp Tool: places walls, windows and air on the current floor"
+                        title="Special Stamp Tool: places walls, windows and air on the current floor, and the player's starting position"
                         style={STYLES.toolButton(activeTool === 'special')}
                     >
-                        <BrickWall size={18} />
+                        <Sparkles size={18} />
                     </button>
                     <button 
                         onClick={() => setActiveTool('draw')}
@@ -772,6 +802,8 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                 stampSize={isTileLayerActive && activeTool === 'stamp' ? selectedTiles : null}
                 isSelecting={isTileLayerActive && activeTool === 'select'}
                 selectedArea={selectedArea}
+                playerStart={playerStart}
+                chunkSize={worldConfig.chunkSize}
                 onCellClick={handleCellClick}
                 onMouseDown={handleMouseDown}
                 onMouseUp={handleMouseUp}
@@ -801,7 +833,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                             selected={activeMetatile}
                             onSelect={setActiveMetatile}
                             floor={activeFloor}
-                            isAvailable={hasMaskLayers}
+                            hasMaskLayers={hasMaskLayers}
                         />
                     </div>
                 )}

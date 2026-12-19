@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { MapObject } from '../components/EditMapObjectModal'
+import { ScenarioPosition } from '../types/ScenarioEntityTypes'
 
 export type MapAction =
     | { type: 'DRAW_TILE', lIdx: number, tIdx: number, oldGid: number, newGid: number }
@@ -8,7 +9,9 @@ export type MapAction =
     | { type: 'UPDATE_OBJECT', lIdx: number, oldObject: MapObject, newObject: MapObject }
     | { type: 'DELETE_OBJECT', lIdx: number, object: MapObject }
     | { type: 'ADD_FLOOR', layers: any[] }
-    | { type: 'DELETE_FLOOR', layers: any[] };
+    | { type: 'DELETE_FLOOR', layers: any[] }
+    // Not a change to the map: whoever performs, undoes or redoes it has to update the scenario
+    | { type: 'SET_PLAYER_START', oldPosition?: ScenarioPosition, newPosition: ScenarioPosition };
 
 export const useMapHistory = (initialMapData: any) => {
     const [mapData, _setMapData] = useState<any>(initialMapData);
@@ -24,7 +27,7 @@ export const useMapHistory = (initialMapData: any) => {
     }, []);
 
     const applyAction = (data: any, action: MapAction, isUndo: boolean) => {
-        if (!data) return data;
+        if (!data || action.type === 'SET_PLAYER_START') return data;
         const newData = { ...data, layers: [...data.layers] };
 
         if (action.type === 'MULTI_DRAW_TILE') {
@@ -124,20 +127,24 @@ export const useMapHistory = (initialMapData: any) => {
         setRedoStack([]);
     }, []);
 
-    const undo = useCallback(() => {
+    /** Returns the action undone, if any. */
+    const undo = useCallback((): MapAction | undefined => {
         if (undoStack.length === 0) return;
         const action = undoStack[undoStack.length - 1];
         setUndoStack(prev => prev.slice(0, -1));
         setRedoStack(prev => [...prev, action]);
         _setMapData((current: any) => applyAction(current, action, true));
+        return action;
     }, [undoStack]);
 
-    const redo = useCallback(() => {
+    /** Returns the action redone, if any. */
+    const redo = useCallback((): MapAction | undefined => {
         if (redoStack.length === 0) return;
         const action = redoStack[redoStack.length - 1];
         setRedoStack(prev => prev.slice(0, -1));
         setUndoStack(prev => [...prev, action]);
         _setMapData((current: any) => applyAction(current, action, false));
+        return action;
     }, [redoStack]);
 
     return { 
@@ -148,7 +155,7 @@ export const useMapHistory = (initialMapData: any) => {
         redo, 
         canUndo: undoStack.length > 0, 
         canRedo: redoStack.length > 0,
-        /** The action that led to the current state, or null if there are none to undo. */
-        lastAction: undoStack.length > 0 ? undoStack[undoStack.length - 1] : null
+        /** The action that led to the current state of the map, or null if there are none to undo. */
+        lastAction: undoStack.filter(action => action.type !== 'SET_PLAYER_START').pop() || null
     };
 };
