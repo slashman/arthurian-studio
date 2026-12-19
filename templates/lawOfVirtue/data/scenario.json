@@ -3,46 +3,47 @@
     "tileWidth": 16,
     "tileHeight": 16,
     "chunkSize": 64,
-    "chunksWidth": 4,
-    "chunksHeight": 1,
+    "chunksWidth": 10,
+    "chunksHeight": 10,
     "showSkybox": false,
     "showModeLabel": false,
-    "showDebugInfo": false
+    "showDebugInfo": false,
+    "windowTitle": "Arthurian"
   },
   "startingState": {
-    "player": "avatus",
     "minuteOfDay": 600,
     "party": [],
+    "player": "avatus",
     "scene": "introduction",
     "position": {
-      "x": 235,
-      "y": 43
+      "x": 427,
+      "y": 300
     }
   },
   "maps": [
     {
       "name": "oyewRoad",
       "filename": "oyewRoad.json",
-      "x": 0,
-      "y": 0
+      "x": 4,
+      "y": 4
     },
     {
       "name": "westForest",
       "filename": "westForest.json",
-      "x": 2,
-      "y": 0
+      "x": 3,
+      "y": 4
     },
     {
       "name": "eastForest",
       "filename": "eastForest.json",
-      "x": 3,
-      "y": 0
+      "x": 6,
+      "y": 4
     },
     {
       "name": "oolos",
       "filename": "oolos-hut.json",
-      "x": 1,
-      "y": 0
+      "x": 5,
+      "y": 4
     }
   ],
   "scenes": {
