@@ -10,7 +10,6 @@ import MapView from './MapView'
 import TilesetPicker from './TilesetPicker'
 import { MAP_TOOLBAR_STYLES } from './mapToolbarStyles'
 import { Neighbor } from './NeighborChunk'
-import { SPECIAL_TILESETS } from '../types/AssetEntityTypes'
 import EditMapObjectModal, { MapObject } from './EditMapObjectModal'
 import mapObjectTypes from '../mapObjectTypes.json'
 import mapStructure from '../mapStructure.json'
@@ -840,9 +839,7 @@ const TileMapEditor: React.FC<TileMapEditorProps> = ({ chunk, maps, worldConfig,
                 {isTileLayerActive && activeTool !== 'special' && (
                     <div style={STYLES.paletteSection}>
                         <TilesetPicker 
-                            tilesets={SPECIAL_TILESETS
-                                .map(name => tilesets.find((ts: any) => ts.name === name))
-                                .filter(Boolean)}
+                            tileset={tilesets.find((ts: any) => ts.name === 'terrain')}
                             tilesetPaths={tilesetPaths}
                             mapTilesets={tilesets}
                             selection={selectedTiles}

@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { getBlock, getTilesetColumns, selectFromPalette, TileSelection } from '../tileSelection';
 import TileSelectionPreview from './TileSelectionPreview';
 
 interface TilesetPickerProps {
-    /** The map's special tilesets (terrain, items): the only ones the game draws in tile layers. */
-    tilesets: any[];
+    /** The map's terrain tileset, if it has one. */
+    tileset: any;
     /** All of the map's tilesets, to show a selection made in the map. */
     mapTilesets: any[];
     tilesetPaths: Record<string, string>;
@@ -13,8 +13,7 @@ interface TilesetPickerProps {
     onSelect: (selection: TileSelection | null) => void;
 }
 
-const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, tilesetPaths, selection, onSelect }) => {
-    const [selectedTilesetIndex, setSelectedTilesetIndex] = useState(0);
+const TilesetPicker: React.FC<TilesetPickerProps> = ({ tileset, mapTilesets, tilesetPaths, selection, onSelect }) => {
     // The tile where the drag began, and the tiles it adds to (or removes from) with Ctrl
     const drag = useRef<{ start: number, base: number[], isRemoving: boolean } | null>(null);
 
@@ -24,25 +23,24 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, ti
         return () => window.removeEventListener('mouseup', endDrag);
     }, []);
 
-    const currentTileset = tilesets[selectedTilesetIndex] || tilesets[0];
-    if (!currentTileset) {
+    if (!tileset) {
         return (
             <div style={{ padding: '15px', fontSize: '0.8rem', color: '#888' }}>
-                This map has no "terrain" or "items" tileset, so there are no tiles to paint with.
+                This map has no "terrain" tileset, so there are no tiles to paint with.
             </div>
         );
     }
 
-    const tilesetPath = tilesetPaths[currentTileset.name];
+    const tilesetPath = tilesetPaths[tileset.name];
     
     // Calculate tile count
-    const columns = getTilesetColumns(currentTileset);
-    const rows = Math.floor(currentTileset.imageheight / currentTileset.tileheight);
+    const columns = getTilesetColumns(tileset);
+    const rows = Math.floor(tileset.imageheight / tileset.tileheight);
     const totalTiles = columns * rows;
 
     const tiles = Array.from({ length: totalTiles }, (_, i) => i);
 
-    const selectedIds = selection?.source === 'palette' && selection.tiles[0].tilesetName === currentTileset.name
+    const selectedIds = selection?.source === 'palette' && selection.tiles[0].tilesetName === tileset.name
         ? selection.tiles.map(tile => tile.tileId)
         : [];
 
@@ -58,7 +56,7 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, ti
                 else ids.add(r * columns + c);
             }
         }
-        onSelect(selectFromPalette(currentTileset, [...ids]));
+        onSelect(selectFromPalette(tileset, [...ids]));
     };
 
     const handleMouseDown = (e: React.MouseEvent, tileId: number) => {
@@ -79,39 +77,19 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, ti
 
     return (
         <div style={{ width: '100%', background: '#252526', display: 'flex', flexDirection: 'column', flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
-            {/* Tabs */}
-            <div style={{ display: 'flex', borderBottom: '1px solid #333', overflowX: 'auto', background: '#1e1e1e' }}>
-                {tilesets.map(ts => (
-                    <div 
-                        key={ts.name}
-                        onClick={() => setSelectedTilesetIndex(tilesets.indexOf(ts))}
-                        style={{
-                            padding: '10px 15px',
-                            cursor: 'pointer',
-                            fontSize: '0.8rem',
-                            borderBottom: currentTileset === ts ? '2px solid #007acc' : '2px solid transparent',
-                            background: currentTileset === ts ? '#252526' : 'transparent',
-                            whiteSpace: 'nowrap'
-                        }}
-                    >
-                        {ts.name}
-                    </div>
-                ))}
-            </div>
-
             {/* Tileset Grid */}
             <div style={{ flexGrow: 1, overflow: 'auto', padding: '10px', background: '#000' }}>
                 <div style={{
                     position: 'relative',
                     display: 'grid',
-                    gridTemplateColumns: `repeat(${columns}, ${currentTileset.tilewidth}px)`,
+                    gridTemplateColumns: `repeat(${columns}, ${tileset.tilewidth}px)`,
                     gap: '1px',
                     width: 'fit-content',
                     margin: '0 auto'
                 }}>
                     {tiles.map(tileId => {
-                        const tx = (tileId % columns) * currentTileset.tilewidth;
-                        const ty = Math.floor(tileId / columns) * currentTileset.tileheight;
+                        const tx = (tileId % columns) * tileset.tilewidth;
+                        const ty = Math.floor(tileId / columns) * tileset.tileheight;
 
                         return (
                             <div 
@@ -119,8 +97,8 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, ti
                                 onMouseDown={e => handleMouseDown(e, tileId)}
                                 onMouseEnter={() => dragTo(tileId)}
                                 style={{
-                                    width: currentTileset.tilewidth,
-                                    height: currentTileset.tileheight,
+                                    width: tileset.tilewidth,
+                                    height: tileset.tileheight,
                                     backgroundImage: `url("${tilesetPath}")`,
                                     backgroundPosition: `-${tx}px -${ty}px`,
                                     backgroundRepeat: 'no-repeat',
@@ -135,10 +113,10 @@ const TilesetPicker: React.FC<TilesetPickerProps> = ({ tilesets, mapTilesets, ti
                         // The tiles are 1px apart
                         <div key={`selected-${left},${top}`} style={{
                             position: 'absolute',
-                            left: left * (currentTileset.tilewidth + 1),
-                            top: top * (currentTileset.tileheight + 1),
-                            width: cols * (currentTileset.tilewidth + 1) - 1,
-                            height: rows * (currentTileset.tileheight + 1) - 1,
+                            left: left * (tileset.tilewidth + 1),
+                            top: top * (tileset.tileheight + 1),
+                            width: cols * (tileset.tilewidth + 1) - 1,
+                            height: rows * (tileset.tileheight + 1) - 1,
                             outline: '2px solid #007acc',
                             pointerEvents: 'none'
                         }} />
